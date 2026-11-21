@@ -168,7 +168,7 @@
 </head>
 <body>
 <div id="app">
-  <div class="localbar" v-if="isLocal">🔧 本機測試模式 — 送出的訂單不會寫入正式資料庫（部署到正式站才會存單）</div>
+  <div class="localbar" v-if="isLocal">🔧 本機測試模式 — 送出的訂單不會寫入正式資料庫（部署到正式站才會存單）<template v-if="remotePaused"><br>⏸ 正式站目前暫停接單中（本機預覽不導向暫停頁）</template></div>
   <div class="banner">
     <h1>{{ C.year }} 玖荷家{{ C.festivalName }}禮盒</h1>
     <p>{{ C.subtitle }}</p>
@@ -459,7 +459,7 @@ createApp({
       shipping:'',
       slots: C.slots,
       agreements: C.agreements.map(text=>({ checked:false, text })),
-      submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
+      remotePaused:false, submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
     };
   },
   computed:{
@@ -625,7 +625,8 @@ createApp({
       if(!FB_READY) return;
       firebase.firestore().collection('settings').doc('config').onSnapshot(doc=>{
         const d = doc.exists ? doc.data() : {};
-        if(d && d.paused){ location.replace('tempStop.html'); return; }  // 暫停接單→導向公告頁
+        this.remotePaused = !!(d && d.paused);
+        if(d && d.paused && !IS_LOCAL){ location.replace('tempStop.html'); return; }  // 暫停接單→導向公告頁（本機測試不導向，方便預覽）
         if(d && d.enabled){ this.enabled = Object.assign(allOn(), d.enabled); }
       }, err=>console.warn('settings read:', err));
     },
