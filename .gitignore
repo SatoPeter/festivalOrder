@@ -1,0 +1,23 @@
+# Firebase 本機快取
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Node
+node_modules/
+*.log
+
+# 環境變數與金鑰（絕對不能 commit）
+.env*
+*serviceAccount*.json
+*-key.json
+
+# 匯出的訂單與備份（含客人個資）
+*.csv
+*backup*.json
+
+# 系統檔
+.DS_Store
+Thumbs.db
+desktop.ini

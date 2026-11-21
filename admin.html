@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>玖荷家 · 訂單後台</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --bg:#f1ece3; --panel:#ffffff; --ink:#33291f; --soft:#8a7864; --faint:#b6a892;
+    --line:#e8e0d2; --line2:#f1ebe0; --brand:#b8814e; --brand-dark:#95602f; --brand-soft:#f7efe2;
+    --ok:#2f8f5b; --ok-soft:#e7f5ec; --warn:#c0483a; --warn-soft:#fdece8;
+    --shadow:0 8px 28px rgba(80,60,35,.08); --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1240px;margin:0 auto;padding:22px 20px 70px}
+  .localbar{background:#3d3126;color:#ffe9c7;font-size:12.5px;text-align:center;padding:9px 12px;border-radius:12px;margin-bottom:14px;font-weight:600}
+  .btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;color:#fff;background:var(--brand);cursor:pointer;font-size:14px;transition:.15s}
+  .btn:hover{background:var(--brand-dark)}
+  .btn.ghost{background:#efe6d6;color:var(--brand-dark)}
+  .btn.ghost:hover{background:#e6d9c4}
+  .btn.sm{padding:6px 13px;font-size:13px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* 登入 */
+  .login{max-width:370px;margin:12vh auto;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px 28px;box-shadow:var(--shadow)}
+  .login .logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 14px}
+  .login h1{font-size:20px;text-align:center}
+  .login p{text-align:center;color:var(--soft);font-size:13px;margin:4px 0 20px}
+  .login input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:12px;font-size:14px;font-family:inherit;background:#fdfbf7}
+  .login input:focus{outline:0;border-color:var(--brand);background:#fff}
+  .login .btn{width:100%;padding:12px}
+  .err{color:var(--warn);font-size:13px;margin-top:10px;text-align:center}
+
+  /* 頁首 */
+  .topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  .brand-h{display:flex;align-items:center;gap:12px}
+  .brand-h .ic{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .brand-h h1{font-size:20px;line-height:1.2}
+  .brand-h .u{font-size:12px;color:var(--soft)}
+  .top-actions{display:flex;gap:8px;align-items:center}
+
+  /* 統計卡 */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .stat .n{font-size:26px;font-weight:800;color:var(--brand-dark);line-height:1.1}
+  .stat .l{font-size:12.5px;color:var(--soft);margin-top:4px}
+  .stat .ic{position:absolute;right:12px;top:12px;font-size:20px;opacity:.35}
+  .stat.g .n{color:var(--ok)}
+
+  /* 區塊卡 */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .panel h3{font-size:15px;display:flex;align-items:center;gap:8px}
+  .panel .sub{font-size:12.5px;color:var(--soft);margin:4px 0 14px}
+  .pause-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px}
+  .pause-row.open{border-color:#c7e6d3;background:var(--ok-soft)}
+  .pause-row.paused{border-color:#f0cfc8;background:var(--warn-soft)}
+  .pstate{font-weight:700;font-size:14px}
+  .pause-row.open .pstate{color:var(--ok)}
+  .pause-row.paused .pstate{color:var(--warn)}
+  .prods{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .prod{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:.15s}
+  .prod.on{border-color:#c7e6d3;background:var(--ok-soft)}
+  .prod.off{border-color:#f0cfc8;background:var(--warn-soft)}
+  .prod .pn{font-weight:700;font-size:14px}
+  .prod .ps{font-size:12px;margin-top:2px;font-weight:600}
+  .prod.on .ps{color:var(--ok)}
+  .prod.off .ps{color:var(--warn)}
+  .sw{width:46px;height:26px;border-radius:20px;background:#cfc4b2;position:relative;cursor:pointer;transition:.15s;flex:none}
+  .sw.on{background:var(--ok)}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .sw.on::after{left:23px}
+
+  /* 工具列 */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;position:relative}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:transparent;padding:9px 16px;font-size:13.5px;font-family:inherit;color:var(--soft);cursor:pointer;font-weight:600}
+  .seg button.on{background:var(--brand);color:#fff}
+  .search{position:relative;flex:1;min-width:180px;max-width:300px}
+  .search input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px 9px 34px;font-size:13.5px;font-family:inherit;background:var(--panel)}
+  .search input:focus{outline:0;border-color:var(--brand)}
+  .search::before{content:"🔍";position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.6}
+  .colbtn{position:relative}
+  .colmenu{position:absolute;top:44px;right:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px;z-index:15;min-width:150px}
+  .colmenu .cm{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:13px;cursor:pointer}
+  .colmenu .cm:hover{background:var(--brand-soft)}
+  .colmenu .cm input{accent-color:var(--brand)}
+  .count{font-size:12.5px;color:var(--soft);margin-left:auto}
+
+  /* 表格 */
+  .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
+  thead th{background:var(--brand-soft);color:var(--brand-dark);font-weight:700;font-size:12.5px;text-align:left;padding:12px 14px;white-space:nowrap;position:sticky;top:0;border-bottom:1px solid var(--line)}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tbody tr:hover{background:#faf6ee}
+  tbody tr.paid{background:#f6fcf8}
+  tbody tr.paid:hover{background:#eef8f1}
+  tbody tr.stale{background:#eeeae3}
+  tbody tr.stale td{color:#a89b88}
+  tbody tr.stale:hover{background:#e8e2d8}
+  tbody tr:last-child td{border-bottom:0}
+  .c-time{white-space:pre-line;color:var(--soft);font-size:12px;line-height:1.4}
+  .c-name{font-weight:700;font-size:13.5px}
+  .c-sub{color:var(--soft);font-size:12px;margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;max-width:200px}
+  .chip{background:var(--brand-soft);color:#6b5333;border-radius:6px;padding:2px 7px;font-size:11.5px;white-space:nowrap}
+  .chip.ad{background:#eef1f4;color:#5a6673}
+  .pb{max-width:220px}
+  .pb-row{display:flex;align-items:center;gap:6px;margin-top:5px}
+  .pb-row:first-child{margin-top:0}
+  .pb-ic{width:16px;flex:none;text-align:center;opacity:.6;font-size:12px}
+  .pb-txt{flex:1;min-width:0;font-size:12.5px;word-break:break-all}
+  .pb-txt.nm{font-weight:700;font-size:13px}
+  .ship-lines{max-width:260px}
+  .ship-tag{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:8px;background:#eef1f4;color:#5a6673;white-space:nowrap;margin-bottom:5px}
+  .sl{font-size:12px;color:var(--ink);margin-top:4px;display:flex;align-items:flex-start;gap:6px}
+  .sl .sl-txt{flex:1;min-width:0;word-break:break-all}
+  .sl .k{color:var(--soft)}
+  .cp{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 6px;font-size:11px;cursor:pointer;color:var(--brand-dark);line-height:1.5;flex:none}
+  .cp:hover{background:var(--brand-soft);border-color:var(--brand)}
+  .amt{font-weight:800;color:var(--brand-dark);white-space:nowrap}
+  .amt .amt-sub{display:block;font-weight:400;color:var(--faint);font-size:11px}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap}
+  .pill.pending{background:var(--warn-soft);color:var(--warn)}
+  .pill.paid{background:var(--ok-soft);color:var(--ok)}
+  .pill.eb{background:#fff3e0;color:#c0483a;margin-top:5px}
+  .empty{text-align:center;color:var(--soft);padding:48px 0}
+
+  /* 狀態按鈕（合併狀態/操作） */
+  .pill-btn{border:1px solid transparent;font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:20px;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;line-height:1.25;transition:.15s;font-family:inherit}
+  .pill-btn.pending{background:var(--warn-soft);color:var(--warn);border-color:#f2cfc8}
+  .pill-btn.paid{background:var(--ok-soft);color:var(--ok);border-color:#c7e6d3}
+  .pill-btn:hover{box-shadow:0 2px 8px rgba(0,0,0,.1)}
+  .pill-hint{font-size:9.5px;font-weight:500;opacity:.7;margin-top:1px}
+  .note-in{width:160px;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:12.5px;line-height:1.5;resize:vertical;background:#fffdf8;color:var(--ink)}
+  .note-in:focus{outline:0;border-color:var(--brand);background:#fff}
+
+  /* 準備日曆 */
+  .prep-tot{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
+  .qt{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 5px;color:#fff;white-space:nowrap}
+  .qt.a{background:#b8814e}.qt.b{background:#8a5a2f}.qt.c{background:#4f8f6b}.qt.d{background:#6b7aa0}
+  .prep-tot .qt{font-size:12.5px;padding:3px 10px}
+  .cal-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px}
+  .cal-title{font-weight:800;color:var(--brand-dark);font-size:16px;min-width:130px;text-align:center}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-grid.single .cal-cell{min-height:74px}
+  .cal-dow{text-align:center;font-size:11px;color:var(--soft);padding:2px 0;font-weight:600}
+  .cal-cell{min-height:54px;border:1px solid var(--line2);border-radius:8px;padding:3px 4px;background:#fdfbf7}
+  .cal-cell.empty{border:0;background:transparent;cursor:default}
+  .cal-cell:not(.empty){cursor:pointer}
+  .cal-cell:not(.empty):hover{border-color:var(--brand)}
+  .cal-cell.has{background:var(--brand-soft);border-color:#e7d3b3}
+  .cal-cell.sel{outline:2px solid var(--brand);outline-offset:-2px;background:#fbeed7}
+  .cd{font-size:11px;color:var(--soft);font-weight:600}
+  .qt-list{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+  .ptl{min-width:200px;font-weight:600;color:var(--ink)}
+
+  /* 確認彈窗 */
+  .mask{position:fixed;inset:0;background:rgba(50,38,25,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:70}
+  .cmodal{background:#fff;border-radius:18px;max-width:360px;width:100%;padding:24px;text-align:center;box-shadow:var(--shadow)}
+  .cm-ic{font-size:34px}
+  .cmodal h3{font-size:18px;margin-top:6px}
+  .cm-info{font-size:13px;color:var(--soft);margin-top:8px}
+  .cm-q{font-size:14px;margin-top:10px}
+  .cm-btns{display:flex;gap:10px;margin-top:20px}
+  .cm-btns .btn{flex:1;padding:11px}
+
+  /* 複製提示 */
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#3d3126;color:#fff;padding:10px 18px;border-radius:30px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:80;animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+  @media(max-width:760px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .prods{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 登入 -->
+  <div v-if="!user" class="login">
+    <div class="logo">🥮</div>
+    <h1>玖荷家 · 訂單後台</h1>
+    <p>請以管理員帳號登入</p>
+    <input type="email" v-model.trim="email" placeholder="管理員 Email" @keyup.enter="login">
+    <input type="password" v-model="pwd" placeholder="密碼" @keyup.enter="login">
+    <button class="btn" @click="login" :disabled="busy">{{ busy ? '登入中…' : '登入' }}</button>
+    <div class="err" v-if="loginErr">{{ loginErr }}</div>
+    <div class="err" v-if="!FB_READY" style="color:var(--warn)">尚未設定 firebase-config.js，後台無法連線。</div>
+  </div>
+
+  <!-- 後台 -->
+  <div v-else class="wrap">
+    <div class="localbar" v-if="isLocal">🔧 本機測試模式 — 顯示為正式資料，但「上下架 / 付款狀態」等變更不會寫入正式資料庫</div>
+    <div class="topbar">
+      <div class="brand-h">
+        <div class="ic">🥮</div>
+        <div>
+          <h1>玖荷家訂單後台</h1>
+          <div class="u">{{ user.email }}</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost sm" @click="exportCSV" :disabled="!orders.length">⬇︎ 匯出 Excel(CSV)</button>
+        <button class="btn ghost sm" @click="logout">登出</button>
+      </div>
+    </div>
+
+    <!-- 統計 -->
+    <div class="stats">
+      <div class="stat"><span class="ic">📋</span><div class="n">{{ orders.length }}</div><div class="l">總訂單</div></div>
+      <div class="stat"><span class="ic">⏳</span><div class="n">{{ pendingCount }}</div><div class="l">待付款</div></div>
+      <div class="stat g"><span class="ic">✅</span><div class="n">{{ paidCount }}</div><div class="l">已付款</div></div>
+      <div class="stat"><span class="ic">💰</span><div class="n">${{ revenue.toLocaleString() }}</div><div class="l">已付款金額</div></div>
+    </div>
+
+    <!-- 線上接單狀態 -->
+    <div class="panel">
+      <h3>🛒 線上接單狀態</h3>
+      <div class="sub">暫停後，訂購頁會自動導向「暫停開放」公告頁；重新開放後立即恢復（即時生效）。</div>
+      <div class="pause-row" :class="paused ? 'paused' : 'open'">
+        <span class="pstate">{{ paused ? '● 目前：暫停接單中' : '● 目前：開放接單中' }}</span>
+        <button class="btn" :style="paused ? 'background:#06c755' : 'background:var(--warn)'" @click="togglePause">
+          {{ paused ? '▶ 重新開放接單' : '⏸ 暫停接單' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 商品上下架 -->
+    <div class="panel">
+      <h3>🏷️ 商品上下架</h3>
+      <div class="sub">關閉後，訂購頁該款會顯示「暫停販售」且無法選購（即時生效）。</div>
+      <div class="prods">
+        <div class="prod" v-for="p in productDefs" :key="p.id" :class="{on:isOn(p.id), off:!isOn(p.id)}">
+          <div>
+            <div class="pn">{{ p.name }}</div>
+            <div class="ps">{{ isOn(p.id) ? '● 販售中' : '● 已下架' }}</div>
+          </div>
+          <div class="sw" :class="{on:isOn(p.id)}" @click="toggleProduct(p.id)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 準備日曆 -->
+    <div class="panel">
+      <h3>📅 出貨 / 取貨準備日曆</h3>
+      <div class="sub">依「取貨日」與「出貨時間」統計每天要準備的各款數量（超商／宅配以出貨首日計）。</div>
+      <div class="cal-nav">
+        <button class="btn ghost sm" @click="shiftMonth(-1)">◀ 上個月</button>
+        <span class="cal-title">{{ monthLabel }}</span>
+        <button class="btn ghost sm" @click="shiftMonth(1)">下個月 ▶</button>
+      </div>
+      <div class="prep-tot">
+        <span class="ptl">{{ selLabel }}到店取貨（現場）</span>
+        <span class="qt a">A款 {{ dayTotals.pickup.A }}</span>
+        <span class="qt b">B款 {{ dayTotals.pickup.B }}</span>
+        <span class="qt c">C款 {{ dayTotals.pickup.C }}</span>
+        <span class="qt d">D款 {{ dayTotals.pickup.D }}</span>
+      </div>
+      <div class="prep-tot">
+        <span class="ptl">{{ selLabel }}宅配 &amp; 店到店（寄送）</span>
+        <span class="qt a">A款 {{ dayTotals.ship.A }}</span>
+        <span class="qt b">B款 {{ dayTotals.ship.B }}</span>
+        <span class="qt c">C款 {{ dayTotals.ship.C }}</span>
+        <span class="qt d">D款 {{ dayTotals.ship.D }}</span>
+      </div>
+      <div class="cal-grid single">
+        <div class="cal-dow" v-for="w in ['日','一','二','三','四','五','六']" :key="w">{{ w }}</div>
+        <template v-for="(week,wi) in calGrid">
+          <div v-for="(cell,ci) in week" :key="wi+'-'+ci" class="cal-cell" :class="{empty:!cell, has:cell&&cell.prep, sel:cell&&cell.key===selectedDate}" @click="cell && (selectedDate=cell.key)">
+            <template v-if="cell">
+              <div class="cd">{{ cell.d }}</div>
+              <div class="qt-list" v-if="cell.sum">
+                <span v-if="cell.sum.A" class="qt a">A{{ cell.sum.A }}</span>
+                <span v-if="cell.sum.B" class="qt b">B{{ cell.sum.B }}</span>
+                <span v-if="cell.sum.C" class="qt c">C{{ cell.sum.C }}</span>
+                <span v-if="cell.sum.D" class="qt d">D{{ cell.sum.D }}</span>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- 工具列 -->
+    <div class="toolbar">
+      <div class="seg">
+        <button :class="{on:filter==='all'}" @click="filter='all'">全部</button>
+        <button :class="{on:filter==='pending'}" @click="filter='pending'">待付款</button>
+        <button :class="{on:filter==='paid'}" @click="filter='paid'">已付款</button>
+      </div>
+      <div class="search"><input type="text" v-model.trim="kw" placeholder="搜尋訂購/收件姓名、電話"></div>
+      <div class="colbtn">
+        <button class="btn ghost sm" @click.stop="colMenu=!colMenu">⚙︎ 欄位</button>
+        <div class="colmenu" v-if="colMenu" @click.stop>
+          <label class="cm"><input type="checkbox" v-model="cols.time"> 訂單時間</label>
+          <label class="cm"><input type="checkbox" v-model="cols.buyer"> 訂購人</label>
+          <label class="cm"><input type="checkbox" v-model="cols.items"> 商品明細</label>
+        </div>
+      </div>
+      <span class="count">共 {{ filtered.length }} 筆</span>
+    </div>
+
+    <!-- 訂單表格 -->
+    <div class="tablewrap">
+      <div v-if="loading" class="empty">載入中…</div>
+      <div v-else-if="!filtered.length" class="empty">目前沒有符合的訂單</div>
+      <div v-else class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th v-if="cols.time">訂單時間</th>
+              <th v-if="cols.buyer">訂購人</th>
+              <th v-if="cols.items">商品明細</th>
+              <th>收件人</th>
+              <th>取貨方式 / 取貨資訊</th>
+              <th>金額</th>
+              <th>付款狀態</th>
+              <th>備註</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="o in filtered" :key="o.id" :class="{paid:o.status==='paid', stale:isStale(o)}">
+              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}</td>
+              <td v-if="cols.buyer">
+                <div class="pb">
+                  <div class="pb-row"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.name }}</span></div>
+                  <div class="pb-row"><span class="pb-ic">📞</span><span class="pb-txt">{{ o.phone }}</span></div>
+                  <div class="pb-row" v-if="o.line"><span class="pb-ic">💬</span><span class="pb-txt">{{ o.line }}</span></div>
+                </div>
+              </td>
+              <td v-if="cols.items">
+                <div class="chips">
+                  <span class="chip" v-for="it in o.items" :key="it.id">{{ it.name.replace('可麗露禮盒 · ','') }}×{{ it.qty }}</span>
+                  <span class="chip ad" v-for="ad in (o.addons||[])" :key="ad.id">{{ ad.name }}×{{ ad.qty }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="pb" v-if="o.recipientName || o.recipientPhone">
+                  <div class="pb-row" v-if="o.recipientName"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.recipientName }}</span><button class="cp" @click="copy(o.recipientName,'收件人姓名')">複製</button></div>
+                  <div class="pb-row" v-if="o.recipientPhone"><span class="pb-ic">📞</span><span class="pb-txt">{{ o.recipientPhone }}</span><button class="cp" @click="copy(o.recipientPhone,'收件人電話')">複製</button></div>
+                </div>
+                <span v-else style="color:var(--faint)">—</span>
+              </td>
+              <td>
+                <div class="ship-lines">
+                  <span class="ship-tag">{{ shortShip(o.shipMethod) }}</span>
+                  <!-- 到店取貨 -->
+                  <template v-if="o.shipMethodId==='store'">
+                    <div class="sl" v-if="o.pickupDate"><span class="sl-txt"><span class="k">取貨日：</span>{{ o.pickupDate }}</span></div>
+                  </template>
+                  <!-- 7-11 -->
+                  <template v-else-if="o.shipMethodId==='711'">
+                    <div class="sl" v-if="o.shipSlot"><span class="sl-txt">{{ o.shipSlot }}</span></div>
+                    <div class="sl" v-if="o.recipientStore"><span class="sl-txt"><span class="k">主要門市：</span>{{ o.recipientStore }}</span><button class="cp" @click="copy(o.recipientStore,'主要門市')">複製</button></div>
+                    <div class="sl" v-if="o.recipientStoreCode"><span class="sl-txt"><span class="k">門市店號：</span>{{ o.recipientStoreCode }}</span><button class="cp" @click="copy(o.recipientStoreCode,'門市店號')">複製</button></div>
+                    <div class="sl" v-if="o.recipientStore2"><span class="sl-txt"><span class="k">備用門市：</span>{{ o.recipientStore2 }}</span><button class="cp" @click="copy(o.recipientStore2,'備用門市')">複製</button></div>
+                    <div class="sl" v-if="o.recipientStoreCode2"><span class="sl-txt"><span class="k">備用店號：</span>{{ o.recipientStoreCode2 }}</span><button class="cp" @click="copy(o.recipientStoreCode2,'備用門市店號')">複製</button></div>
+                    <div class="sl" v-if="o.recipientAddress"><span class="sl-txt"><span class="k">地址：</span>{{ o.recipientAddress }}</span><button class="cp" @click="copy(o.recipientAddress,'門市地址')">複製</button></div>
+                  </template>
+                  <!-- 黑貓 -->
+                  <template v-else-if="o.shipMethodId==='cat'">
+                    <div class="sl" v-if="o.shipSlot"><span class="sl-txt">{{ o.shipSlot }}</span></div>
+                    <div class="sl" v-if="o.recipientAddress"><span class="sl-txt"><span class="k">宅配地址：</span>{{ o.recipientAddress }}</span><button class="cp" @click="copy(o.recipientAddress,'宅配地址')">複製</button></div>
+                  </template>
+                </div>
+              </td>
+              <td>
+                <div class="amt">${{ o.total }}
+                  <span class="amt-sub">商品 ${{ o.itemTotal }}<template v-if="o.shipFee"> +運 ${{ o.shipFee }}</template></span>
+                </div>
+              </td>
+              <td>
+                <button class="pill-btn" :class="o.status" @click="askToggle(o)">
+                  {{ o.status==='paid' ? ('已付款' + (o.payMethod ? ' · '+payLabel(o.payMethod) : '')) : '待付款' }}
+                  <span class="pill-hint">點擊切換</span>
+                </button>
+                <div v-if="o.earlyBird" style="margin-top:5px"><span class="pill eb">早鳥</span></div>
+              </td>
+              <td>
+                <textarea class="note-in" :value="o.adminNote || ''" @change="saveNote(o, $event.target.value)" placeholder="輸入備註…"></textarea>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 付款狀態確認彈窗 -->
+  <div class="mask" v-if="confirmOrder">
+    <div class="cmodal">
+      <div class="cm-ic">{{ confirmOrder.status==='paid' ? '↩️' : '💰' }}</div>
+      <h3>{{ confirmOrder.status==='paid' ? '改回「待付款」？' : '標記為「已付款」' }}</h3>
+      <p class="cm-info">訂購人 {{ confirmOrder.name }}　·　金額 ${{ confirmOrder.total }}</p>
+      <template v-if="confirmOrder.status==='paid'">
+        <p class="cm-q">目前為「{{ payLabel(confirmOrder.payMethod) }}已付款」，確認要改回「待付款」嗎？</p>
+        <div class="cm-btns">
+          <button class="btn ghost" @click="confirmOrder=null">取消</button>
+          <button class="btn" @click="setPaid('pending')">確認改回待付款</button>
+        </div>
+      </template>
+      <template v-else>
+        <p class="cm-q">請選擇這筆訂單的付款方式：</p>
+        <div class="cm-btns">
+          <button class="btn" style="background:#06c755" @click="setPaid('paid','linepay')">LINE Pay 已付款</button>
+          <button class="btn" @click="setPaid('paid','transfer')">轉帳 已付款</button>
+        </div>
+        <button class="btn ghost" style="width:100%;margin-top:10px" @click="confirmOrder=null">取消</button>
+      </template>
+    </div>
+  </div>
+
+  <div class="toast" v-if="toast">✓ 已複製{{ toast }}</div>
+</div>
+
+<script>
+const { createApp } = Vue;
+let FB_READY = false;
+try {
+  const cfg = window.FIREBASE_CONFIG || {};
+  if (cfg.apiKey && cfg.apiKey.indexOf('貼上') === -1) { firebase.initializeApp(cfg); FB_READY = true; }
+} catch(e){ console.warn(e); }
+// 本機開發時：可檢視正式資料，但變更不寫入正式資料庫
+const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || location.protocol==='file:';
+
+createApp({
+  data(){
+    return { FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
+             orders:[], loading:true, filter:'all', kw:'',
+             cols:{ time:true, buyer:true, items:true }, colMenu:false, toast:'', toastTimer:null, confirmOrder:null,
+             calYear:new Date().getFullYear(), calMonth:new Date().getMonth(),
+             selectedDate:(()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;})(),
+             enabled:{A:true,B:true,C:true,D:true},
+             productDefs:[
+               {id:'A', name:'9入禮盒 A款'}, {id:'B', name:'9入禮盒 B款'},
+               {id:'C', name:'4入禮盒 C款'}, {id:'D', name:'4入禮盒 D款'},
+             ] };
+  },
+  computed:{
+    pendingCount(){ return this.orders.filter(o=>o.status!=='paid').length; },
+    paidCount(){ return this.orders.filter(o=>o.status==='paid').length; },
+    revenue(){ return this.orders.filter(o=>o.status==='paid').reduce((s,o)=>s+(o.total||0),0); },
+    filtered(){
+      let list = this.orders;
+      if(this.filter==='pending') list=list.filter(o=>o.status!=='paid');
+      if(this.filter==='paid') list=list.filter(o=>o.status==='paid');
+      if(this.kw){ const k=this.kw.toLowerCase();
+        list=list.filter(o=>(o.name||'').toLowerCase().includes(k)||(o.phone||'').includes(this.kw)
+          ||(o.recipientName||'').includes(this.kw)||(o.recipientPhone||'').includes(this.kw)
+          ||(o.shipMethod||'').includes(this.kw)); }
+      return list;
+    },
+    // 依日期彙整各款要準備數量：店取用 pickupDate，超商/宅配用出貨區間首日
+    // 依日期彙整：pickup=到店取貨(現場)、ship=宅配&店到店(寄送)
+    prepByDate(){
+      const pad=n=>String(n).padStart(2,'0');
+      const blank=()=>({A:0,B:0,C:0,D:0});
+      const map={};
+      this.orders.forEach(o=>{
+        let key=null, grp=null;
+        if(o.shipMethodId==='store' && o.pickupDate){ key=o.pickupDate; grp='pickup'; }
+        else if(o.shipSlot){ const m=String(o.shipSlot).match(/(\d{1,2})\/(\d{1,2})/); if(m){ key=`2026-${pad(m[1])}-${pad(m[2])}`; grp='ship'; } }
+        else if(o.pickupDate){ key=o.pickupDate; grp='pickup'; }
+        if(!key||!grp) return;
+        if(!map[key]) map[key]={pickup:blank(), ship:blank()};
+        (o.items||[]).forEach(it=>{ if(map[key][grp][it.id]!=null) map[key][grp][it.id]+=(it.qty||0); });
+      });
+      return map;
+    },
+    monthLabel(){ return `${this.calYear} 年 ${this.calMonth+1} 月`; },
+    dayTotals(){ return this.prepByDate[this.selectedDate] || {pickup:{A:0,B:0,C:0,D:0}, ship:{A:0,B:0,C:0,D:0}}; },
+    selLabel(){ if(!this.selectedDate) return '請點選日期 '; const p=this.selectedDate.split('-'); return `${+p[1]}/${+p[2]} `; },
+    calGrid(){
+      const pad=n=>String(n).padStart(2,'0');
+      const y=this.calYear, m=this.calMonth;
+      const startDow=new Date(y,m,1).getDay();
+      const days=new Date(y,m+1,0).getDate();
+      const cells=[];
+      for(let i=0;i<startDow;i++) cells.push(null);
+      for(let d=1;d<=days;d++){
+        const key=`${y}-${pad(m+1)}-${pad(d)}`;
+        const p=this.prepByDate[key]||null;
+        const sum=p?{A:p.pickup.A+p.ship.A, B:p.pickup.B+p.ship.B, C:p.pickup.C+p.ship.C, D:p.pickup.D+p.ship.D}:null;
+        const any=sum && (sum.A+sum.B+sum.C+sum.D)>0;
+        cells.push({d, key, prep:any?p:null, sum:any?sum:null});
+      }
+      while(cells.length%7!==0) cells.push(null);
+      const weeks=[]; for(let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
+      return weeks;
+    },
+  },
+  methods:{
+    isOn(id){ return this.enabled[id] !== false; },
+    shortShip(s){ return (s||'—').split('（')[0]; },
+    copy(text, label){
+      const done=()=>{ this.toast = label ? ('　'+label) : ''; clearTimeout(this.toastTimer); this.toastTimer=setTimeout(()=>this.toast='',1500); };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(()=>this.fallbackCopy(text,done));
+      } else { this.fallbackCopy(text,done); }
+    },
+    fallbackCopy(text, cb){
+      const t=document.createElement('textarea'); t.value=text; t.style.position='fixed'; t.style.opacity='0';
+      document.body.appendChild(t); t.select();
+      try{ document.execCommand('copy'); cb&&cb(); }catch(e){ alert('複製失敗，請手動複製：'+text); }
+      document.body.removeChild(t);
+    },
+    login(){
+      if(!FB_READY){ this.loginErr='尚未設定 Firebase'; return; }
+      this.busy=true; this.loginErr='';
+      firebase.auth().signInWithEmailAndPassword(this.email,this.pwd)
+        .catch(e=>{ this.loginErr = e.code==='auth/invalid-credential' ? '帳號或密碼錯誤' : ('登入失敗：'+e.message); })
+        .finally(()=>{ this.busy=false; });
+    },
+    logout(){ firebase.auth().signOut(); },
+    loadOrders(){
+      this.loading=true;
+      firebase.firestore().collection('orders').orderBy('createdAt','desc')
+        .onSnapshot(snap=>{ this.orders = snap.docs.map(d=>({id:d.id, ...d.data()})); this.loading=false; },
+          err=>{ console.error(err); this.loading=false; });
+    },
+    loadSettings(){
+      firebase.firestore().collection('settings').doc('config').onSnapshot(doc=>{
+        const d = doc.exists ? doc.data() : {};
+        if(d && d.enabled) this.enabled = Object.assign({A:true,B:true,C:true,D:true}, d.enabled);
+        this.paused = !!(d && d.paused);
+      }, err=>console.warn('settings:', err));
+    },
+    togglePause(){
+      const next=!this.paused;
+      const msg = next ? '確定要「暫停線上接單」嗎？\n暫停後，客人開啟訂購頁會自動導向暫停公告頁。'
+                       : '確定要「重新開放接單」嗎？\n開放後訂購頁立即恢復正常。';
+      if(!confirm(msg)) return;
+      this.paused=next;
+      if(IS_LOCAL) return;
+      firebase.firestore().collection('settings').doc('config').set({paused:next},{merge:true})
+        .catch(e=>{ alert('更新失敗：'+e.message); this.paused=!next; });
+    },
+    toggleProduct(id){
+      const next = !this.isOn(id);
+      this.enabled = Object.assign({}, this.enabled, {[id]: next});
+      if(IS_LOCAL) return;  // 本機測試：僅畫面切換，不寫入正式資料庫
+      firebase.firestore().collection('settings').doc('config')
+        .set({ enabled: {[id]: next} }, { merge:true })
+        .catch(e=>{ alert('更新失敗：'+e.message); this.enabled = Object.assign({}, this.enabled, {[id]: !next}); });
+    },
+    shiftMonth(n){ let m=this.calMonth+n, y=this.calYear; if(m<0){m=11;y--;} if(m>11){m=0;y++;} this.calMonth=m; this.calYear=y; },
+    saveNote(o, val){
+      val = (val||'').trim();
+      if((o.adminNote||'') === val) return;   // 沒變更就不寫入
+      o.adminNote = val;                        // 樂觀更新
+      if(IS_LOCAL){ return; }                   // 本機測試不寫入正式資料庫
+      firebase.firestore().collection('orders').doc(o.id).update({adminNote: val})
+        .then(()=>{ this.toast='　備註'; clearTimeout(this.toastTimer); this.toastTimer=setTimeout(()=>this.toast='',1200); })
+        .catch(e=>alert('備註儲存失敗：'+e.message));
+    },
+    askToggle(o){ this.confirmOrder=o; },
+    payLabel(m){ return m==='linepay' ? 'LINE Pay' : (m==='transfer' ? '轉帳' : ''); },
+    isStale(o){
+      if(o.status==='paid' || !o.createdAt) return false;
+      const d = o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt);
+      return (Date.now() - d.getTime()) > 7*24*60*60*1000;
+    },
+    setPaid(status, method){
+      if(!this.confirmOrder) return;
+      if(IS_LOCAL){ this.confirmOrder=null; alert('本機測試模式：不會變更正式訂單。請在正式站操作。'); return; }
+      const upd = { status };
+      if(status==='paid') upd.payMethod = method || '';
+      else upd.payMethod = '';
+      firebase.firestore().collection('orders').doc(this.confirmOrder.id).update(upd).catch(e=>alert('更新失敗：'+e.message));
+      this.confirmOrder=null;
+    },
+    fmtTime(ts){
+      if(!ts) return '';
+      const d = ts.toDate ? ts.toDate() : new Date(ts);
+      const p=n=>String(n).padStart(2,'0');
+      return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}\n${p(d.getHours())}:${p(d.getMinutes())}`;
+    },
+    exportCSV(){
+      const head=['訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','商品金額','運費','合計','狀態','付款方式','備註'];
+      const rows=this.filtered.map(o=>[
+        o.id, this.fmtTime(o.createdAt).replace('\n',' '), o.name, o.phone, o.line||'', o.earlyBird?'是':'',
+        (o.items||[]).map(i=>`${i.name}x${i.qty}`).join(' '),
+        (o.addons||[]).map(a=>`${a.name}x${a.qty}`).join(' '),
+        o.shipMethod||'', o.recipientName||'', o.recipientPhone||'', o.pickupDate||'', o.shipSlot||'', o.recipientStore||'', o.recipientStoreCode||'', o.recipientStore2||'', o.recipientStoreCode2||'', o.recipientAddress||'',
+        o.itemTotal, o.shipFee, o.total,
+        o.status==='paid'?'已付款':'待付款', (o.status==='paid'?this.payLabel(o.payMethod):''), o.adminNote||'',
+      ]);
+      const esc=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
+      const csv='﻿'+[head,...rows].map(r=>r.map(esc).join(',')).join('\r\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=`玖荷家訂單_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    },
+  },
+  mounted(){
+    if(!FB_READY) return;
+    firebase.auth().onAuthStateChanged(u=>{
+      this.user=u;
+      if(u){ this.loadOrders(); this.loadSettings(); }
+    });
+    document.addEventListener('click', ()=>{ this.colMenu=false; });
+  },
+}).mount('#app');
+</script>
+</body>
+</html>

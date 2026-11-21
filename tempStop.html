@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>玖荷家中秋禮盒 · 線上預購暫停開放</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --bg:#f6f1e7; --card:#fff; --ink:#3d3126; --soft:#7a6a58;
+    --line:#e7ddcc; --brand:#b8814e; --brand-dark:#9c6634; --line-green:#06c755;
+    --shadow:0 12px 40px rgba(80,60,35,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%, #fbf5ea 0%, var(--bg) 55%);
+    color:var(--ink);line-height:1.75;display:flex;align-items:center;justify-content:center;
+    min-height:100dvh;padding:24px;-webkit-font-smoothing:antialiased;
+  }
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:24px;
+    max-width:460px;width:100%;box-shadow:var(--shadow);overflow:hidden;text-align:center;
+  }
+  .top{background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;padding:34px 26px 30px;position:relative;overflow:hidden}
+  .top::after{content:"🥮";position:absolute;right:-16px;bottom:-24px;font-size:120px;opacity:.16}
+  .brand{font-size:13px;letter-spacing:4px;opacity:.9}
+  .moon{font-size:52px;margin:6px 0 2px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
+  .top h1{font-size:22px;letter-spacing:1px;margin-top:6px}
+  .badge{display:inline-block;margin-top:12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:5px 14px;border-radius:30px;font-size:13px;font-weight:600}
+  .body{padding:28px 26px 30px}
+  .body p{color:var(--soft);font-size:14.5px}
+  .lead{color:var(--ink);font-size:15.5px;font-weight:600;margin-bottom:10px}
+  .hl{color:var(--brand-dark);font-weight:700}
+  .divider{height:1px;background:var(--line);margin:22px 0}
+  .line-box{background:#f1faf2;border:1px solid #cdeccf;border-radius:14px;padding:14px;font-size:13.5px;color:#3a5a3f}
+  .line-box b{color:var(--line-green)}
+  .actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+  .btn{border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;display:block;transition:.15s}
+  .btn.line{background:var(--line-green);color:#fff;box-shadow:0 6px 16px rgba(6,199,85,.32)}
+  .btn.line:hover{filter:brightness(.96)}
+  .btn.ghost{background:#f1e8da;color:var(--brand-dark)}
+  .btn.ghost:hover{background:#e9dcc7}
+  .foot{font-size:12px;color:#b6a892;margin-top:18px}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div class="brand">JIUHO HOUSE</div>
+      <div class="moon">🌕</div>
+      <h1>玖荷家中秋禮盒</h1>
+      <div class="badge">🕑 線上預購暫停開放中</div>
+    </div>
+    <div class="body">
+      <p class="lead">謝謝大家的熱情支持 🙏</p>
+      <p>目前訂單量較大，為了讓每一顆可麗露都維持最佳品質與新鮮度，<span class="hl">線上預購暫時關閉</span>。</p>
+      <p>預計 <span class="hl">明天重新開放</span>，屆時再麻煩您回來訂購，敬請見諒 🥮</p>
+
+      <div class="divider"></div>
+
+      <div class="line-box">
+        有任何問題，歡迎私訊官方 LINE：<b>@jiuhohouse</b><br>闆闆看到會盡快回覆您 💬
+      </div>
+
+      <div class="actions">
+        <a class="btn line" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">加入官方 LINE</a>
+        <button class="btn ghost" onclick="location.reload()">重新整理，看看是否已開放</button>
+      </div>
+
+      <div class="foot">開放後本頁將自動導回訂購頁</div>
+    </div>
+  </div>
+
+<script>
+  // 若管理員已重新開放，自動導回訂購頁
+  try {
+    const cfg = window.FIREBASE_CONFIG || {};
+    if (cfg.apiKey && cfg.apiKey.indexOf('貼上') === -1) {
+      firebase.initializeApp(cfg);
+      firebase.firestore().collection('settings').doc('config').onSnapshot(function(doc){
+        const d = doc.exists ? doc.data() : {};
+        if (!d.paused) { location.replace('/'); }
+      }, function(err){ console.warn('settings read:', err); });
+    }
+  } catch (e) { console.warn(e); }
+</script>
+</body>
+</html>

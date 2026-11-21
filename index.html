@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 玖荷家中秋禮盒 · 線上訂購</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --bg:#f6f1e7; --card:#ffffff; --ink:#3d3126; --ink-soft:#7a6a58;
+    --line:#e7ddcc; --brand:#b8814e; --brand-dark:#9c6634;
+    --ok:#2f8f5b; --warn:#c0483a; --shadow:0 6px 24px rgba(80,60,35,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+  #app{max-width:760px;margin:0 auto;padding:16px 14px 140px}
+  .localbar{background:#3d3126;color:#ffe9c7;font-size:12.5px;text-align:center;padding:9px 12px;border-radius:12px;margin-bottom:12px;font-weight:600}
+  .banner{background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;border-radius:18px;padding:26px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .banner::after{content:"🥮";position:absolute;right:-10px;bottom:-14px;font-size:88px;opacity:.18}
+  .banner h1{font-size:24px;letter-spacing:1px}
+  .banner p{margin-top:6px;font-size:13px;opacity:.92}
+  .notice{background:#fff7ec;border:1px solid #f0dcc0;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:13px;color:#8a6a3f}
+  .notice b{color:var(--warn)}
+  .sched{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .sched .s{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;flex:1;min-width:150px}
+  .sched .s b{display:block;color:var(--brand-dark);font-size:12px;margin-bottom:2px}
+  .sched .s.eb{background:#fff3e0;border-color:#f0c98a}
+  .biz-hours{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-soft)}
+  .biz-hours span{background:#fff;border:1px solid var(--line);border-radius:20px;padding:3px 10px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;box-shadow:var(--shadow)}
+  .card h2{font-size:16px;display:flex;align-items:center;gap:8px}
+  .card h2 .req{color:var(--warn);font-size:14px}
+  .card .hint{font-size:12.5px;color:var(--ink-soft);margin-top:4px}
+  .step-no{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;align-items:center;justify-content:center}
+
+  /* 注意事項 */
+  .attn h2{color:var(--brand-dark)}
+  ul.attn-list{margin:10px 0 0;padding-left:18px;font-size:12.8px;color:var(--ink-soft)}
+  ul.attn-list li{margin:6px 0}
+  ul.attn-list li b{color:var(--warn)}
+
+  /* 商品卡片：資訊左、圖片右、數量在圖片下方 */
+  .pcard{border:1.5px solid var(--line);border-radius:16px;margin-top:14px;transition:.15s;display:flex;gap:14px;padding:14px 16px;align-items:flex-start}
+  .pcard.on{border-color:var(--brand)}
+  .pcard.off{opacity:.72}
+  .pright{width:158px;flex:none;display:flex;flex-direction:column;gap:10px}
+  .thumb{position:relative;width:100%;aspect-ratio:1/1;background:linear-gradient(135deg,#efe4d2,#e2d2b8);cursor:pointer;overflow:hidden;border-radius:12px}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#a58a63;font-weight:600;font-size:13px;padding:8px}
+  .zoom-hint{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.5);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px}
+  .off-badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(60,45,30,.55);color:#fff;font-weight:700;font-size:16px;letter-spacing:2px}
+  .pbody{flex:1;min-width:0}
+  .pname{font-weight:700;font-size:16px}
+  .pprice{margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pprice .now{color:var(--brand-dark);font-weight:800;font-size:18px}
+  .pprice .was{color:#b0a08c;text-decoration:line-through;font-size:14px}
+  .eb-tag{display:inline-block;background:#c0483a;color:#fff;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:8px;margin-top:6px;letter-spacing:.5px}
+  .pprice .eb-note{color:#c0483a;font-size:12.5px}
+  .toggle-c{color:var(--brand-dark);font-size:12.5px;cursor:pointer;text-decoration:underline;margin-top:8px;display:inline-block}
+  ul.contents{margin:8px 0 2px;padding-left:20px;font-size:13px;color:var(--ink-soft)}
+  ul.contents li{margin:2px 0}
+  .pstep{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .limit{font-size:11.5px;color:var(--warn);text-align:center}
+  .off-text{font-size:13px;color:var(--warn);font-weight:600;text-align:center}
+
+  .box{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:.15s}
+  .box.on{border-color:var(--brand);background:#fdf7ee}
+  .box .bx-info{flex:1;min-width:0}
+  .box .bx-name{font-weight:600;font-size:15px}
+  .box .bx-sub{font-size:12px;color:var(--ink-soft);margin-top:2px}
+  .box .bx-price{color:var(--brand-dark);font-weight:700;white-space:nowrap}
+
+  .stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+  .stepper button{width:34px;height:34px;border:0;background:#f4ece0;color:var(--brand-dark);font-size:18px;cursor:pointer;font-weight:700}
+  .stepper button:disabled{opacity:.35;cursor:not-allowed}
+  .stepper .val{width:40px;text-align:center;font-weight:700}
+
+  .radio-row{border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:10px;cursor:pointer;transition:.15s}
+  .radio-row.on{border-color:var(--brand);background:#fdf7ee}
+  .radio-row .rr-top{display:flex;align-items:center;gap:10px}
+  .radio-row .dot{width:18px;height:18px;border-radius:50%;border:2px solid #cbb89a;flex:none;position:relative}
+  .radio-row.on .dot{border-color:var(--brand)}
+  .radio-row.on .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--brand)}
+  .radio-row .rr-name{font-weight:600}
+  .radio-row .rr-detail{font-size:12px;color:var(--ink-soft);margin-top:6px;padding-left:28px;white-space:pre-line}
+
+  /* 條件式取貨欄位 */
+  .cond{background:#faf5ec;border:1px dashed var(--brand);border-radius:14px;padding:14px;margin-top:12px}
+  .cond .ctitle{font-weight:700;font-size:13.5px;color:var(--brand-dark);margin-bottom:2px}
+  .cond .cnote{font-size:12px;color:var(--ink-soft);margin-bottom:8px;white-space:pre-line}
+  .slot{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;font-size:13.5px}
+  .slot.on{border-color:var(--brand);background:#fdf7ee}
+  .slot .dot{width:16px;height:16px;border-radius:50%;border:2px solid #cbb89a;flex:none;position:relative}
+  .slot.on .dot{border-color:var(--brand)}
+  .slot.on .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--brand)}
+
+  input[type=text],input[type=tel],input[type=date],textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-family:inherit;font-size:14px;color:var(--ink);margin-top:8px;background:#fff}
+  input:focus,textarea:focus{outline:0;border-color:var(--brand)}
+  .dsel{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-family:inherit;font-size:14px;color:var(--ink);margin-top:8px;background:#fff}
+  .dsel:focus{outline:0;border-color:var(--brand)}
+  .dsel option:disabled { color: #bbb; }
+  .fld-label{font-size:13px;font-weight:600;margin-top:12px;display:block}
+  .fld-label .req{color:var(--warn)}
+  .warn-txt{color:var(--warn);font-size:12px;margin-top:6px}
+  .emap{display:inline-block;margin-top:10px;color:var(--brand-dark);font-size:13px;font-weight:600;text-decoration:underline}
+  .line-link{color:#06c755;font-weight:700;text-decoration:underline}
+  .map-link{color:var(--brand-dark);font-weight:700;text-decoration:underline}
+  .samebuyer{float:right;font-weight:500;font-size:12.5px;color:var(--brand-dark);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  .sb-box{width:15px;height:15px;border:2px solid #cbb89a;border-radius:4px;position:relative;flex:none}
+  .sb-box.on{background:var(--brand);border-color:var(--brand)}
+  .sb-box.on::after{content:"✓";color:#fff;font-size:10px;font-weight:800;position:absolute;left:2px;top:-1px;line-height:1}
+
+  .agree-head{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+  .agree-count{font-size:12px;color:var(--ink-soft)}
+  .agree-count b{color:var(--brand-dark)}
+  .agree-all{display:flex;align-items:center;gap:8px;background:#fbf3e6;border:1px dashed var(--brand);border-radius:12px;padding:10px 12px;margin-top:10px;cursor:pointer;font-weight:600;font-size:13px}
+  .chk{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #f0e8da;cursor:pointer;align-items:flex-start}
+  .chk:last-child{border-bottom:0}
+  .cbox{width:20px;height:20px;border:2px solid #cbb89a;border-radius:6px;flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:.12s}
+  .chk.on .cbox{background:var(--brand);border-color:var(--brand)}
+  .chk.on .cbox::after{content:"✓";color:#fff;font-size:13px;font-weight:800}
+  .chk .ctext{font-size:13px;color:var(--ink)}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -6px 22px rgba(80,60,35,.1);z-index:20}
+  .bar-in{max-width:760px;margin:0 auto;padding:12px 16px 16px}
+  .bar-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .bar-total{font-size:13px;color:var(--ink-soft)}
+  .bar-total b{font-size:22px;color:var(--brand-dark)}
+  .btn{border:0;border-radius:14px;padding:13px 22px;font-size:16px;font-weight:700;color:#fff;background:var(--brand);cursor:pointer;box-shadow:0 4px 14px rgba(184,129,78,.4);transition:.15s;white-space:nowrap}
+  .btn:disabled{background:#cdbfae;cursor:not-allowed;box-shadow:none;opacity:.75}
+  .miss{font-size:12px;color:var(--warn);margin-top:8px;text-align:right}
+  .ship-hint{font-size:12px;color:var(--ok);margin-top:4px}
+  .rr-warn{color:var(--warn);font-weight:700;font-size:13px}
+  .rr-note{color:var(--ink-soft);font-size:12px;margin-top:2px}
+  .rr-lines{color:var(--ink-soft);font-size:12px;white-space:pre-line;margin-top:2px}
+
+  .mask{position:fixed;inset:0;background:rgba(50,38,25,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{background:#fff;border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+  .modal-h{background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;padding:20px;border-radius:18px 18px 0 0;text-align:center}
+  .modal-h .ok-ic{font-size:38px}
+  .modal-b{padding:18px 20px}
+  .sum-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee;font-size:14px}
+  .sum-line.tot{border-bottom:0;font-weight:800;font-size:17px;color:var(--brand-dark);padding-top:12px}
+  .sum-block{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fdfbf7}
+  .sum-title{font-weight:700;font-size:14px;color:var(--brand-dark);margin-bottom:4px}
+  .pay-note{color:var(--warn);font-weight:700;font-size:13px;margin-top:12px;line-height:1.6}
+  .pay{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .pay img{width:100%;display:block}
+  .paybox{background:#fbf3df;padding:16px;text-align:center;font-size:14px;color:#6b5836}
+  .paybox .t{font-weight:700;letter-spacing:2px;margin-bottom:8px;color:var(--brand-dark)}
+  .paybox .acc{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:1px}
+  .done-text{background:#fff7ec;border:1px solid #f0dcc0;border-radius:12px;padding:14px;margin-top:14px;font-size:12.8px;color:#8a6a3f;line-height:1.7}
+  .done-text p{margin:8px 0}
+  .done-text b{color:var(--warn)}
+  .done-text .warn-red{color:var(--warn);font-weight:700}
+  .modal-f{padding:0 20px 20px;display:flex;gap:10px}
+  .modal-f .btn{flex:1;text-align:center}
+  .btn.ghost{background:#f1e8da;color:var(--brand-dark);box-shadow:none}
+
+  .lb{position:fixed;inset:0;background:rgba(20,14,8,.85);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px;cursor:zoom-out}
+  .lb img{max-width:100%;max-height:90vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="localbar" v-if="isLocal">🔧 本機測試模式 — 送出的訂單不會寫入正式資料庫（部署到正式站才會存單）</div>
+  <div class="banner">
+    <h1>2026 玖荷家中秋禮盒</h1>
+    <p>可麗露預購 · 線上訂購單</p>
+  </div>
+
+  <div class="notice">
+    ※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們；為方便訂單彙整，中秋禮盒訂單統一透過 LINE 回覆。未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知！
+    <div class="sched">
+      <div class="s"><b>預購期間</b>2026/07/30 – 售完為止</div>
+      <div class="s"><b>出貨區間</b>2026/08/29 – 09/28</div>
+    </div>
+  </div>
+
+  <!-- 注意事項 -->
+  <div class="card attn">
+    <h2>⚠️ 注意事項（下單前請詳閱）</h2>
+    <ul class="attn-list">
+      <li>中秋禮盒為套組固定搭配販售，恕無法更換其他口味。</li>
+      <li>鐵盒款式以實際出貨為主，若遇廠商缺貨將更換為其他顏色。</li>
+      <li>因節慶期間出貨量大，訂單成立後<b>恕無法更改取貨／出貨日期，請確認後再下單</b></li>
+      <li>本產品含 <b>麩質、牛奶、蛋及其製品</b>，不適合對其過敏體質者食用。</li>
+      <li>『憂鬱星期一』內含 <b>花生</b>，不適合對其過敏體質者食用。</li>
+      <li>可麗露有添加 <b>少量酒</b> 增添風味，若對酒精過敏或不宜食用者請斟酌食用。</li>
+      <li>商品需冷凍保存，賞味期限為 7–10 天。</li>
+      <li>本產品為冷凍販售，請避免日光直射，並儘速冰回冷凍保存以維持風味。</li>
+      <li>本產品為手工製作、不含防腐劑，購買後請盡速品嚐。</li>
+      <li>本商品依《消費者保護法》第十九條所訂「易於腐敗、保存期限較短商品」之合理例外情事，收受商品後將無法享有七天猶豫期之權益且不得辦理退貨，請理解後再行購買。</li>
+    </ul>
+  </div>
+
+  <!-- 訂購人 -->
+  <div class="card">
+    <h2><span class="step-no">1</span> 訂購人資訊 <span class="req">*</span></h2>
+    <p class="hint">用於訂單對帳與聯繫，付款後請以此姓名私訊官方 LINE 核對。</p>
+    <label class="fld-label">訂購姓名 <span class="req">*</span></label>
+    <input type="text" v-model.trim="buyer.name" placeholder="請輸入姓名">
+    <label class="fld-label">聯絡電話 <span class="req">*</span></label>
+    <input type="tel" v-model.trim="buyer.phone" placeholder="0900-000-000" inputmode="tel">
+    <div class="warn-txt" v-if="buyer.phone && !isPhone(buyer.phone)">請輸入正確的手機號碼（09 開頭、共 10 碼）。</div>
+    <label class="fld-label">LINE 名稱（選填）</label>
+    <input type="text" v-model.trim="buyer.line" placeholder="方便核對私訊">
+  </div>
+
+  <!-- 商品 -->
+  <div class="card">
+    <h2><span class="step-no">2</span> 選擇禮盒款式及盒數 <span class="req">*</span></h2>
+    <p class="hint">中秋禮盒為套組固定搭配販售，恕無法更換其他口味。禮盒皆附保冰劑、精美包布、氣質流蘇。</p>
+
+    <div class="pcard" v-for="p in products" :key="p.id" :class="{on:p.qty>0, off:!isOn(p.id)}">
+      <div class="pbody">
+        <div class="pname">{{ p.name }}</div>
+        <div class="pprice">
+          <template v-if="isEarlyBird">
+            <span class="now">${{ p.early }}</span>
+            <span class="was">${{ p.price }}</span>
+            <div class="eb-tag" v-if="isEarlyBird">早鳥優惠價（7/30–8/17）</div>
+          </template>
+          <template v-else>
+            <span class="now">${{ p.price }}</span>
+          </template>
+        </div>
+        
+        <span class="toggle-c" @click="p.open=!p.open">{{ p.open ? '收合內容' : '看禮盒內容' }}</span>
+        <ul class="contents" v-show="p.open"><li v-for="c in p.contents" :key="c">{{ c }}</li></ul>
+      </div>
+      <div class="pright">
+        <div class="thumb" @click="isOn(p.id) && !p.imgError && (lightbox=p.img)">
+          <img :src="p.img" v-show="!p.imgError" @error="p.imgError=true" alt="">
+          <div class="thumb-ph" v-show="p.imgError"><span>{{ p.name }}<br>（尚未上傳圖片）</span></div>
+          <div class="zoom-hint" v-if="!p.imgError && isOn(p.id)">🔍 放大</div>
+          <div class="off-badge" v-if="!isOn(p.id)">暫停販售</div>
+        </div>
+        <div class="pstep" v-if="isOn(p.id)">
+          <div class="stepper">
+            <button @click="dec(p)" :disabled="p.qty<=0">−</button>
+            <span class="val">{{ p.qty }}</span>
+            <button @click="inc(p)" :disabled="p.qty>=MAX">＋</button>
+          </div>
+          <span class="limit" v-if="p.qty>=MAX">已達上限 {{ MAX }} 盒</span>
+        </div>
+        <div class="off-text" v-else>暫停販售</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加購 -->
+  <div class="card">
+    <h2><span class="step-no">3</span> 加購保冷提袋 / 紙袋</h2>
+    <p class="hint">選到店或宅配都會附保冷劑延緩退冰；若離冷凍半小時以上，建議加購保冷提袋。</p>
+    <div class="box" v-for="a in addons" :key="a.id" :class="{on:a.qty>0}">
+      <div class="bx-info">
+        <div class="bx-name">{{ a.name }} <span class="bx-price">${{ a.price }}/個</span></div>
+        <div class="bx-sub">{{ a.sub }}</div>
+      </div>
+      <div class="stepper">
+        <button @click="a.qty=Math.max(0,a.qty-1)" :disabled="a.qty<=0">−</button>
+        <span class="val">{{ a.qty }}</span>
+        <button @click="a.qty=Math.min(MAX,a.qty+1)" :disabled="a.qty>=MAX">＋</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 取貨 -->
+  <div class="card">
+    <h2><span class="step-no">4</span> 選擇取貨方式 <span class="req">*</span></h2>
+    <div class="radio-row" v-for="s in shippings" :key="s.id" :class="{on:shipping===s.id}" @click="shipping=s.id">
+      <div class="rr-top"><span class="dot"></span>
+        <span class="rr-name" v-if="s.id==='store'">到店取貨（<a class="map-link" :href="s.mapUrl" target="_blank" rel="noopener" @click.stop>玖荷家</a>）</span>
+        <span class="rr-name" v-else>{{ s.name }}</span>
+      </div>
+      <div class="rr-detail">
+        <div class="rr-warn" v-if="s.warn">{{ s.warn }}</div>
+        <div class="rr-note" v-for="(n,i) in (s.notes||[])" :key="i">＊{{ n }}</div>
+        <div class="rr-lines" v-if="s.detail">{{ s.detail }}</div>
+      </div>
+    </div>
+
+    <!-- 門市取貨 條件式欄位 -->
+    <div class="cond" v-if="shipping==='store'">
+      <div class="ctitle">店取資訊</div>
+      <div class="cnote">取貨時間：2026/08/29(六)~2026/09/28(一)<br>一、四、五：12:30-19:30<br>六、日：12:00-19:30<br>（二、三公休日不開放取貨）</div>
+      <label class="fld-label">取貨人姓名 <span class="req">*</span>
+        <span class="samebuyer" @click="toggleSameBuyer"><span class="sb-box" :class="{on:sameBuyer}"></span>同訂購人資料</span>
+      </label>
+      <input type="text" v-model.trim="recipient.name" placeholder="請輸入取貨人姓名">
+      <label class="fld-label">取貨人手機 <span class="req">*</span></label>
+      <input type="tel" v-model.trim="recipient.phone" placeholder="0900-000-000" inputmode="tel">
+      <div class="warn-txt" v-if="recipient.phone && !isPhone(recipient.phone)">請輸入正確的手機號碼（09 開頭、共 10 碼）。</div>
+      <label class="fld-label">取貨時間 <span class="req">*</span></label>
+      <select class="dsel" v-model="recipient.storeDate">
+        <option value="">請選擇取貨日期</option>
+        <option v-for="d in pickupDates" :key="d.value" :value="d.value" :disabled="d.disabled">{{ d.label }}</option>
+      </select>
+    </div>
+
+    <!-- 7-11 條件式欄位 -->
+    <div class="cond" v-if="shipping==='711'">
+      <div class="ctitle">7-11 冷凍店到店資訊</div>
+      <!-- <div class="cnote">▶ 7-11 固定於每週一、二寄出，恕無法指定到貨日期；遇節日物流量大無法保證到貨日期。</div> -->
+      <label class="fld-label">收件人姓名 <span class="req">*</span>
+        <span class="samebuyer" @click="toggleSameBuyer"><span class="sb-box" :class="{on:sameBuyer}"></span>同訂購人資料</span>
+      </label>
+      <input type="text" v-model.trim="recipient.name" placeholder="務必與取件超商會員姓名一致，以免無法取貨">
+      <label class="fld-label">收件人手機 <span class="req">*</span></label>
+      <input type="tel" v-model.trim="recipient.phone" placeholder="務必正確，以免收不到到貨/取貨簡訊" inputmode="tel">
+      <div class="warn-txt" v-if="recipient.phone && !isPhone(recipient.phone)">請輸入正確的手機號碼（09 開頭、共 10 碼）。</div>
+
+      <label class="fld-label">出貨時間 <span class="req">*</span></label>
+      <div class="slot" v-for="s in slots" :key="s" :class="{on:recipient.slot===s}" @click="recipient.slot=s">
+        <span class="dot"></span>{{ s }}
+      </div>
+
+      <a class="emap" href="https://www.uniopen.com/map/search?service=66" target="_blank" rel="noopener">🔍 查詢 7-11 冷凍店門市（開新分頁）</a>
+      <div class="cnote" style="margin-top:6px">查到門市後，請把「門市名稱」與「門市店號」分別填入下方欄位；並請另填一個備用門市，以防主要門市無法收件。</div>
+      <label class="fld-label">主要收件門市 <span class="req">*</span></label>
+      <input type="text" v-model.trim="recipient.store" placeholder="請填冷凍交貨便門市名稱（例：板橋大觀門市）">
+      <label class="fld-label">門市店號 <span class="req">*</span></label>
+      <input type="text" v-model.trim="recipient.storeCode" placeholder="請填門市店號（例：123456）">
+      <label class="fld-label">備用收件門市 <span class="req">*</span></label>
+      <input type="text" v-model.trim="recipient.store2" placeholder="請填備用門市名稱">
+      <label class="fld-label">備用門市店號 <span class="req">*</span></label>
+      <input type="text" v-model.trim="recipient.storeCode2" placeholder="請填備用門市店號">
+      <div class="chk" style="margin-top:12px;border-top:1px solid #ecd" :class="{on:agree711}" @click="agree711=!agree711">
+        <div class="cbox"></div>
+        <div class="ctext">我了解：到店簡訊通知後須儘速當日至指定超商取貨；一旦遭退回，該批已過賞味期限將無法再寄出或販售，已付款項不退還，且不提供 7 日內無條件退貨。</div>
+      </div>
+    </div>
+
+    <!-- 黑貓 條件式欄位 -->
+    <div class="cond" v-if="shipping==='cat'">
+      <div class="ctitle">黑貓冷凍宅配資訊</div>
+      <!-- <div class="cnote">▶ 黑貓固定於每週一、二寄出，恕無法指定到貨日期；限本島寄送，離島運費另計。</div> -->
+      <label class="fld-label">收件人姓名 <span class="req">*</span>
+        <span class="samebuyer" @click="toggleSameBuyer"><span class="sb-box" :class="{on:sameBuyer}"></span>同訂購人資料</span>
+      </label>
+      <input type="text" v-model.trim="recipient.name" placeholder="請輸入收件人姓名">
+      <label class="fld-label">收件人手機 <span class="req">*</span></label>
+      <input type="tel" v-model.trim="recipient.phone" placeholder="0900-000-000" inputmode="tel">
+      <div class="warn-txt" v-if="recipient.phone && !isPhone(recipient.phone)">請輸入正確的手機號碼（09 開頭、共 10 碼）。</div>
+      <label class="fld-label">收件人地址 <span class="req">*</span></label>
+      <input type="text" v-model.trim="recipient.address" placeholder="請填完整宅配地址">
+
+      <label class="fld-label">出貨時間 <span class="req">*</span></label>
+      <div class="slot" v-for="s in slots" :key="s" :class="{on:recipient.slot===s}" @click="recipient.slot=s">
+        <span class="dot"></span>{{ s }}
+      </div>
+    </div>
+  </div>
+
+  <!-- 同意條款 -->
+  <div class="card">
+    <h2><span class="step-no">5</span> 請詳閱後打勾表示同意 <span class="req">*</span></h2>
+    <div class="agree-head">
+      <span class="hint">送出前所有項目皆須勾選</span>
+      <span class="agree-count">已勾選 <b>{{ agreedCount }}</b> / {{ agreements.length }}</span>
+    </div>
+    <div class="chk" v-for="(a,i) in agreements" :key="i" :class="{on:a.checked}" @click="a.checked=!a.checked">
+      <div class="cbox"></div>
+      <div class="ctext">{{ a.text }}</div>
+    </div>
+    <div class="agree-all" @click="toggleAll">
+      <div class="cbox" :style="allAgreed?'background:var(--brand);border-color:var(--brand)':''">
+        <span v-if="allAgreed" style="color:#fff;font-weight:800">✓</span>
+      </div>
+      我已詳閱並全部同意以上條款
+    </div>
+  </div>
+
+  <!-- sticky bar -->
+  <div class="bar">
+    <div class="bar-in">
+      <div class="bar-row">
+        <div class="bar-total">應付金額（含運費）<br><b>${{ grandTotal }}</b></div>
+        <button class="btn" :disabled="!canSubmit || saving" @click="submit">{{ saving ? '送出中…' : '確認送出訂單' }}</button>
+      </div>
+      <div class="ship-hint" v-if="freeShipHint">🎉 {{ freeShipHint }}</div>
+      <div class="miss" v-if="!canSubmit">尚缺：{{ missingText }}</div>
+      <div class="miss" v-if="errorMsg">{{ errorMsg }}</div>
+    </div>
+  </div>
+
+  <!-- confirm modal -->
+  <div class="mask" v-if="submitted">
+    <div class="modal">
+      <div class="modal-h">
+        <div class="ok-ic">✅</div>
+        <div style="font-size:17px;font-weight:700;margin-top:6px;line-height:1.5">{{ buyer.name }} 您好，訂單已建立，感謝訂購！</div>
+      </div>
+      <div class="modal-b">
+        <!-- 1. 加 LINE 與付款說明 -->
+        <div class="done-text" style="margin-top:0">
+          <p>※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們。中秋禮盒訂單統一透過 LINE 回覆。</p>
+          <p>付款完成後，請於官方 LINE 提供以下資訊供核對：<br>1. 姓名　2. 手機　3. 訂購金額　4. 匯款帳號末 5 碼（LINE Pay 請提供收據）。</p>
+          <p class="warn-red">如未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知。</p>
+          <p>節慶訊息回覆量大，闆闆收到後會盡快回覆，再麻煩您耐心等候，非常感謝 🙏</p>
+        </div>
+
+        <!-- 2. 訂單內容與金額 -->
+        <div class="sum-block">
+          <div class="sum-title">訂單內容</div>
+          <div class="sum-line" v-for="l in orderLines" :key="l.label"><span>{{ l.label }}</span><span>{{ l.value }}</span></div>
+          <div class="sum-line tot"><span>應付總金額</span><span>${{ grandTotal }}</span></div>
+          <p class="pay-note">請依照上方金額進行付款，付款方式如下圖（請截圖保存）</p>
+        </div>
+
+        <!-- 3. 付款資訊 -->
+        <div class="pay">
+          <img src="img/qrcode.jpg" v-show="!payErr" @error="payErr=true" alt="付款資訊（匯款帳號與 LINE Pay QR）">
+          <div class="paybox" v-show="payErr">
+            <div class="t">— 匯款資訊 —</div>
+            <div>銀行代號：國泰世華 013</div>
+            <div class="acc">218700220902</div>
+            <div style="margin-top:10px;font-size:12.5px">LINE Pay 請洽官方 LINE <a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-f">
+        <button class="btn ghost" @click="submitted=false">返回修改</button>
+        <button class="btn" @click="reset">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 圖片燈箱 -->
+  <div class="lb" v-if="lightbox" @click="lightbox=''"><img :src="lightbox" alt=""></div>
+</div>
+
+<script>
+const { createApp } = Vue;
+let FB_READY = false;
+try {
+  const cfg = window.FIREBASE_CONFIG || {};
+  if (cfg.apiKey && cfg.apiKey.indexOf('貼上') === -1) { firebase.initializeApp(cfg); FB_READY = true; }
+} catch (e) { console.warn('Firebase init skipped:', e); }
+// 本機開發（localhost / 直接開檔）時走測試模式，訂單不寫入正式資料庫
+const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || location.protocol==='file:';
+
+createApp({
+  data(){
+    return {
+      isLocal: IS_LOCAL,
+
+      MAX:15,
+      buyer:{ name:'', phone:'', line:'' },
+      recipient:{ name:'', phone:'', address:'', store:'', store2:'', storeCode:'', storeCode2:'', storeDate:'', slot:'' },
+      sameBuyer:false,
+      agree711:false,
+      enabled:{ A:true, B:true, C:true, D:true },
+      products:[
+        { id:'A', name:'9入可麗露禮盒 · A款', price:950, early:880, qty:0, open:false, img:'img/A.jpg', imgError:false,
+          contents:['鹹蛋黃肉鬆露露 1入','香草露露 1入','莓賣憨吉 1入','憂鬱星期一 1入','提拉露露 1入','玫瑰桃桃 1入','焦糖朵朵 1入','檸檬露露 1入','18歲的夏天 1入'] },
+        { id:'B', name:'9入可麗露禮盒 · B款', price:950, early:880, qty:0, open:false, img:'img/B.jpg', imgError:false,
+          contents:['鹹蛋黃肉鬆露露 2入','提拉露露 2入','焦糖朵朵 2入','檸檬露露 2入','香草露露 1入'] },
+        { id:'C', name:'4入可麗露禮盒 · C款', price:520, early:470, qty:0, open:false, img:'img/C.jpg', imgError:false,
+          contents:['鹹蛋黃肉鬆露露 1入','提拉露露 1入','焦糖朵朵 1入','檸檬露露 1入'] },
+        { id:'D', name:'4入可麗露禮盒 · D款', price:520, early:470, qty:0, open:false, img:'img/D.jpg', imgError:false,
+          contents:['鹹蛋黃肉鬆露露 2入','香草露露 2入'] },
+      ],
+      addons:[
+        { id:'cool', name:'保冷提袋', price:49, qty:0, sub:'保冷提袋至多裝 2 盒禮盒' },
+        { id:'paper', name:'紙提袋（鵝黃色）', price:20, qty:0, sub:'2026 中秋禮盒為手提包布款，不附提袋，如有提袋需求可自行加購' },
+      ],
+      shippings:[
+        { id:'store', name:'到店取貨', mapUrl:'https://maps.app.goo.gl/9GxiiFAZ2UwGg7sA6', detail:'' },
+        { id:'711', name:'7-11 冷凍店到店 (運費 $120)', warn:'固定每週一、二寄出，恕無法指定到貨日期', notes:['超商運送時程約 3-4 天，遇節日超商及黑貓物流量大無法保證到貨日期','可寄離島，運送時程會比本島多 1–2 天'] },
+        { id:'cat', name:'黑貓冷凍宅配（運費 $180　滿 $5000 免運）', warn:'固定每週一、二寄出，恕無法指定到貨日期', notes:['黑貓運送時程約 1-2 天，遇節日超商及黑貓物流量大無法保證到貨日期','限本島寄送，離島運費另計'] },
+      ],
+      shipping:'',
+      slots:['出貨時間: 9/7(一)–9/8(二) 出貨', '出貨時間: 9/21(一)–9/22(二) 出貨'],
+      agreements:[
+        { checked:false, text:'可麗露需冷凍保存，請儘早食用完畢以免影響口感及風味。' },
+        { checked:false, text:'商品為冷凍販售，請避免日光直射，並儘速冰回冷凍保存以維持風味。' },
+        { checked:false, text:'露露會儘可能包裝完整，但寄送有風險，無法保證 100% 完好無損，完美主義者下單前請再三考慮。' },
+        { checked:false, text:'商品不提供退換貨服務，下單前請務必確認仔細口味及數量。' },
+        { checked:false, text:'指定日期區間為出貨區間，如遇連假、節慶等導致物流貨量大，配送時間可能較平時延遲，敬請見諒。' },
+        { checked:false, text:'本商品屬保存期限較短之食品，依消保法不提供 7 日內無條件退貨；商品一旦遭退回將無法再寄出或販售，已付款項恕不退還。' },
+      ],
+      submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
+    };
+  },
+  computed:{
+    isEarlyBird(){
+      const now = Date.now();
+      const start = new Date('2026-07-29T00:00:00+08:00').getTime(); // 優惠價實際 07/29 開始（顯示仍為 07/30）
+      const end   = new Date('2026-08-18T00:00:00+08:00').getTime(); // 優惠價至 08/17 全天
+      return now >= start && now < end;
+    },
+    earlyEnded(){ return Date.now() >= new Date('2026-08-18T00:00:00+08:00').getTime(); },
+    // pickupDates(){
+    //   const out=[], pad=n=>String(n).padStart(2,'0'), wd=['日','一','二','三','四','五','六'];
+    //   const d=new Date(2026,7,29), end=new Date(2026,8,28); // 8/29 ~ 9/28
+    //   while(d<=end){
+    //     const w=d.getDay();
+    //     if(w!==2 && w!==3){ // 過濾週二、週三
+    //       out.push({ value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
+    //                  label:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}（${wd[w]}）` });
+    //     }
+    //     d.setDate(d.getDate()+1);
+    //   }
+    //   return out;
+    // },
+    pickupDates(){
+      const out=[], pad=n=>String(n).padStart(2,'0'), wd=['日','一','二','三','四','五','六'];
+      const today=new Date(); today.setHours(0,0,0,0);
+      const DAY=86400000;                                        // 一天的毫秒數
+      const d=new Date(2026,7,29), end=new Date(2026,8,28);      // 8/29 ~ 9/28
+      while(d<=end){
+        const w=d.getDay();
+        if(w!==2 && w!==3){                                      // 過濾週二、週三
+          const diff=Math.round((d-today)/DAY);                  // 與今天相差幾天（負數=過去）
+          out.push({
+            value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
+            label:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}（${wd[w]}）`,
+            disabled: Math.abs(diff)<=7                          // 今天前後 7 天內反灰
+          });
+        }
+        d.setDate(d.getDate()+1);
+      }
+      return out;
+    },
+    itemTotal(){
+      const p = this.products.reduce((s,x)=>s + this.unitPrice(x)*x.qty, 0);
+      const a = this.addons.reduce((s,x)=>s + x.price*x.qty, 0);
+      return p+a;
+    },
+    totalQty(){ return this.products.reduce((s,x)=>s+x.qty,0); },
+    currentShip(){ return this.shippings.find(s=>s.id===this.shipping); },
+    shipFee(){
+      const sub = this.itemTotal;
+      if(this.shipping==='store') return 0;
+      if(this.shipping==='711') return 120;
+      if(this.shipping==='cat') return sub>=5000 ? 0 : 180;
+      return 0;
+    },
+    grandTotal(){ return this.itemTotal + this.shipFee; },
+    freeShipHint(){
+      const sub=this.itemTotal;
+      if(this.shipping==='cat' && sub>0 && sub<5000) return `再買 $${5000-sub} 即可黑貓免運`;
+      return '';
+    },
+    agreedCount(){ return this.agreements.filter(a=>a.checked).length; },
+    allAgreed(){ return this.agreements.every(a=>a.checked); },
+    shipValid(){
+      const r=this.recipient;
+      if(this.shipping==='store') return !!(r.name && this.isPhone(r.phone) && r.storeDate && !this.isClosedDay(r.storeDate));
+      if(this.shipping==='711')  return !!(r.name && this.isPhone(r.phone) && r.slot && r.store && r.storeCode && r.store2 && r.storeCode2 && this.agree711);
+      if(this.shipping==='cat')  return !!(r.name && this.isPhone(r.phone) && r.slot && r.address);
+      return false;
+    },
+    canSubmit(){
+      return this.buyer.name && this.isPhone(this.buyer.phone) && this.totalQty>0 && this.shipping && this.shipValid && this.allAgreed;
+    },
+    missingText(){
+      const m=[]; const r=this.recipient;
+      if(!this.buyer.name) m.push('訂購姓名');
+      if(!this.buyer.phone) m.push('聯絡電話'); else if(!this.isPhone(this.buyer.phone)) m.push('聯絡電話格式有誤');
+      if(this.totalQty<1) m.push('至少 1 盒禮盒');
+      if(!this.shipping){ m.push('取貨方式'); }
+      else if(!this.shipValid){
+        if(this.shipping==='store'){
+          if(!r.storeDate) m.push('取貨日期');
+          else if(this.isClosedDay(r.storeDate)) m.push('取貨日期（避開公休二、三）');
+          if(!r.name) m.push('取貨人姓名');
+          if(!r.phone) m.push('取貨人手機'); else if(!this.isPhone(r.phone)) m.push('取貨人手機格式有誤');
+        }
+        if(this.shipping==='711'){
+          if(!r.slot) m.push('出貨日期區間'); if(!r.name) m.push('收件人姓名');
+          if(!r.phone) m.push('收件人手機'); else if(!this.isPhone(r.phone)) m.push('收件人手機格式有誤');
+          if(!r.store) m.push('主要門市'); if(!r.storeCode) m.push('門市店號');
+          if(!r.store2) m.push('備用門市'); if(!r.storeCode2) m.push('備用門市店號');
+          if(!this.agree711) m.push('超商取貨告知');
+        }
+        if(this.shipping==='cat'){
+          if(!r.slot) m.push('出貨日期區間'); if(!r.name) m.push('收貨人姓名');
+          if(!r.phone) m.push('收貨人手機'); else if(!this.isPhone(r.phone)) m.push('收貨人手機格式有誤'); if(!r.address) m.push('收貨地址');
+        }
+      }
+      if(!this.allAgreed) m.push(`同意條款（還有 ${this.agreements.length-this.agreedCount} 項未勾選）`);
+      return m.join('、');
+    },
+    orderLines(){
+      const lines=[];
+      this.products.filter(p=>p.qty>0).forEach(p=>lines.push({label:`${p.name} × ${p.qty}`, value:`$${this.unitPrice(p)*p.qty}`}));
+      this.addons.filter(a=>a.qty>0).forEach(a=>lines.push({label:`${a.name} × ${a.qty}`, value:`$${a.price*a.qty}`}));
+      if(this.currentShip) lines.push({label:`取貨：${this.currentShip.name.split('（')[0]}`, value: this.shipFee>0?`$${this.shipFee}`:'免運'});
+      return lines;
+    },
+  },
+  methods:{
+    isOn(id){ return this.enabled[id] !== false; },
+    unitPrice(p){ return this.isEarlyBird ? p.early : p.price; },
+    isClosedDay(dateStr){ if(!dateStr) return false; const wd=new Date(dateStr+'T00:00:00').getDay(); return wd===2||wd===3; },
+    isPhone(v){ return /^09\d{8}$/.test(String(v||'').replace(/\D/g,'')); },
+    inc(p){ if(this.isOn(p.id) && p.qty < this.MAX) p.qty++; },
+    dec(p){ if(p.qty>0) p.qty--; },
+    toggleAll(){ const v=!this.allAgreed; this.agreements.forEach(a=>a.checked=v); },
+    toggleSameBuyer(){
+      this.sameBuyer=!this.sameBuyer;
+      if(this.sameBuyer){ this.recipient.name=this.buyer.name; this.recipient.phone=this.buyer.phone; }
+    },
+    buildOrder(){
+      const r=this.recipient;
+      return {
+        name: this.buyer.name,
+        phone: this.buyer.phone,
+        line: this.buyer.line || '',
+        earlyBird: this.isEarlyBird,
+        items: this.products.filter(p=>p.qty>0).map(p=>({id:p.id,name:p.name,price:this.unitPrice(p),qty:p.qty})),
+        addons: this.addons.filter(a=>a.qty>0).map(a=>({id:a.id,name:a.name,price:a.price,qty:a.qty})),
+        shipMethod: this.currentShip ? this.currentShip.name : '',
+        shipMethodId: this.shipping,
+        recipientName: r.name || '',
+        recipientPhone: r.phone || '',
+        recipientAddress: r.address || '',
+        recipientStore: r.store || '',
+        recipientStore2: r.store2 || '',
+        recipientStoreCode: r.storeCode || '',
+        recipientStoreCode2: r.storeCode2 || '',
+        pickupDate: r.storeDate || '',
+        shipSlot: r.slot || '',
+        itemTotal: this.itemTotal,
+        shipFee: this.shipFee,
+        total: this.grandTotal,
+        status: 'pending',
+      };
+    },
+    async submit(){
+      if(!this.canSubmit || this.saving) return;
+      this.errorMsg='';
+      if(!FB_READY || IS_LOCAL){ this.submitted=true; return; }  // 本機測試不寫入正式資料庫
+      this.saving=true;
+      try{
+        const order = this.buildOrder();
+        order.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        const ref = await firebase.firestore().collection('orders').add(order);
+        this.orderId = ref.id;
+        this.submitted = true;
+      }catch(e){
+        console.error(e);
+        this.errorMsg = '送出失敗，請檢查網路後再試，或直接私訊官方 LINE 訂購。';
+      }finally{ this.saving=false; }
+    },
+    reset(){
+      this.submitted=false;
+      this.buyer={name:'',phone:'',line:''};
+      this.recipient={name:'',phone:'',address:'',store:'',store2:'',storeCode:'',storeCode2:'',storeDate:'',slot:''};
+      this.agree711=false; this.sameBuyer=false;
+      this.products.forEach(p=>{p.qty=0;p.open=false});
+      this.addons.forEach(a=>a.qty=0);
+      this.shipping='';
+      this.agreements.forEach(a=>a.checked=false);
+      window.scrollTo({top:0,behavior:'smooth'});
+    },
+    loadSettings(){
+      if(!FB_READY) return;
+      firebase.firestore().collection('settings').doc('config').onSnapshot(doc=>{
+        const d = doc.exists ? doc.data() : {};
+        if(d && d.paused){ location.replace('tempStop.html'); return; }  // 暫停接單→導向公告頁
+        if(d && d.enabled){ this.enabled = Object.assign({A:true,B:true,C:true,D:true}, d.enabled); }
+      }, err=>console.warn('settings read:', err));
+    },
+  },
+  watch:{
+    shipping(){ this.recipient={name:'',phone:'',address:'',store:'',store2:'',storeCode:'',storeCode2:'',storeDate:'',slot:''}; this.agree711=false; this.sameBuyer=false; },
+    'buyer.name'(v){ if(this.sameBuyer) this.recipient.name=v; },
+    'buyer.phone'(v){ if(this.sameBuyer) this.recipient.phone=v; },
+  },
+  mounted(){ this.loadSettings(); },
+}).mount('#app');
+</script>
+</body>
+</html>

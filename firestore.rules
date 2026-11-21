@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 訂單集合
+    match /orders/{orderId} {
+      // 任何人可「新增」訂單（公開表單），但必須通過欄位驗證
+      allow create: if isValidOrder();
+      // 只有管理員可以「讀取 / 更新」訂單（後台用）
+      allow read, update: if isAdmin();
+      // 一律禁止刪除（保留紀錄）
+      allow delete: if false;
+    }
+
+    // 商品上下架等設定：訂購頁要讀，所以公開讀取；只有管理員能修改
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 管理員：只認指定的 email，不能只看「有沒有登入」
+    // （只看登入的話，任何人自行註冊帳號就能讀走全部訂單）
+    function isAdmin() {
+      return request.auth != null
+          && request.auth.token.email == 'jiuhohouse@gmail.com';
+    }
+
+    // 驗證新訂單的欄位，擋掉亂送 / 竄改
+    function isValidOrder() {
+      let d = request.resource.data;
+      return d.name is string  && d.name.size()  > 0 && d.name.size()  <= 50
+          && d.phone is string && d.phone.size() > 0 && d.phone.size() <= 30
+          && d.items is list   && d.items.size() > 0
+          && d.total is number && d.total >= 0 && d.total <= 1000000
+          && d.status == 'pending'
+          && d.createdAt == request.time;   // 只能用伺服器時間，防偽造
+    }
+
+    // 其他集合預設全部拒絕
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
