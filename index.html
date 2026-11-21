@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026 玖荷家中秋禮盒 · 線上訂購</title>
+<title>玖荷家節慶禮盒 · 線上訂購</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="catalog.js"></script>
 <style>
   :root{
     --bg:#f6f1e7; --card:#ffffff; --ink:#3d3126; --ink-soft:#7a6a58;
@@ -19,7 +20,7 @@
   #app{max-width:760px;margin:0 auto;padding:16px 14px 140px}
   .localbar{background:#3d3126;color:#ffe9c7;font-size:12.5px;text-align:center;padding:9px 12px;border-radius:12px;margin-bottom:12px;font-weight:600}
   .banner{background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;border-radius:18px;padding:26px 22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-  .banner::after{content:"🥮";position:absolute;right:-10px;bottom:-14px;font-size:88px;opacity:.18}
+  .banner::after{content:var(--fest-emoji,"");position:absolute;right:-10px;bottom:-14px;font-size:88px;opacity:.18}
   .banner h1{font-size:24px;letter-spacing:1px}
   .banner p{margin-top:6px;font-size:13px;opacity:.92}
   .notice{background:#fff7ec;border:1px solid #f0dcc0;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:13px;color:#8a6a3f}
@@ -169,15 +170,15 @@
 <div id="app">
   <div class="localbar" v-if="isLocal">🔧 本機測試模式 — 送出的訂單不會寫入正式資料庫（部署到正式站才會存單）</div>
   <div class="banner">
-    <h1>2026 玖荷家中秋禮盒</h1>
-    <p>可麗露預購 · 線上訂購單</p>
+    <h1>{{ C.year }} 玖荷家{{ C.festivalName }}禮盒</h1>
+    <p>{{ C.subtitle }}</p>
   </div>
 
   <div class="notice">
-    ※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們；為方便訂單彙整，中秋禮盒訂單統一透過 LINE 回覆。未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知！
+    ※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們；為方便訂單彙整，{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知！
     <div class="sched">
-      <div class="s"><b>預購期間</b>2026/07/30 – 售完為止</div>
-      <div class="s"><b>出貨區間</b>2026/08/29 – 09/28</div>
+      <div class="s"><b>預購期間</b>{{ C.orderPeriodText }}</div>
+      <div class="s"><b>出貨區間</b>{{ C.shipPeriodText }}</div>
     </div>
   </div>
 
@@ -185,16 +186,7 @@
   <div class="card attn">
     <h2>⚠️ 注意事項（下單前請詳閱）</h2>
     <ul class="attn-list">
-      <li>中秋禮盒為套組固定搭配販售，恕無法更換其他口味。</li>
-      <li>鐵盒款式以實際出貨為主，若遇廠商缺貨將更換為其他顏色。</li>
-      <li>因節慶期間出貨量大，訂單成立後<b>恕無法更改取貨／出貨日期，請確認後再下單</b></li>
-      <li>本產品含 <b>麩質、牛奶、蛋及其製品</b>，不適合對其過敏體質者食用。</li>
-      <li>『憂鬱星期一』內含 <b>花生</b>，不適合對其過敏體質者食用。</li>
-      <li>可麗露有添加 <b>少量酒</b> 增添風味，若對酒精過敏或不宜食用者請斟酌食用。</li>
-      <li>商品需冷凍保存，賞味期限為 7–10 天。</li>
-      <li>本產品為冷凍販售，請避免日光直射，並儘速冰回冷凍保存以維持風味。</li>
-      <li>本產品為手工製作、不含防腐劑，購買後請盡速品嚐。</li>
-      <li>本商品依《消費者保護法》第十九條所訂「易於腐敗、保存期限較短商品」之合理例外情事，收受商品後將無法享有七天猶豫期之權益且不得辦理退貨，請理解後再行購買。</li>
+      <li v-for="(n,i) in C.notices" :key="i"><template v-for="(t,j) in parts(n)" :key="j"><b v-if="t && t.b">{{ t.b }}</b><template v-else>{{ t }}</template></template></li>
     </ul>
   </div>
 
@@ -214,7 +206,7 @@
   <!-- 商品 -->
   <div class="card">
     <h2><span class="step-no">2</span> 選擇禮盒款式及盒數 <span class="req">*</span></h2>
-    <p class="hint">中秋禮盒為套組固定搭配販售，恕無法更換其他口味。禮盒皆附保冰劑、精美包布、氣質流蘇。</p>
+    <p class="hint">{{ C.productHint }}</p>
 
     <div class="pcard" v-for="p in products" :key="p.id" :class="{on:p.qty>0, off:!isOn(p.id)}">
       <div class="pbody">
@@ -223,7 +215,7 @@
           <template v-if="isEarlyBird">
             <span class="now">${{ p.early }}</span>
             <span class="was">${{ p.price }}</span>
-            <div class="eb-tag" v-if="isEarlyBird">早鳥優惠價（7/30–8/17）</div>
+            <div class="eb-tag" v-if="isEarlyBird">早鳥優惠價（{{ C.earlyBird.label }}）</div>
           </template>
           <template v-else>
             <span class="now">${{ p.price }}</span>
@@ -288,7 +280,7 @@
     <!-- 門市取貨 條件式欄位 -->
     <div class="cond" v-if="shipping==='store'">
       <div class="ctitle">店取資訊</div>
-      <div class="cnote">取貨時間：2026/08/29(六)~2026/09/28(一)<br>一、四、五：12:30-19:30<br>六、日：12:00-19:30<br>（二、三公休日不開放取貨）</div>
+      <div class="cnote"><template v-for="(l,i) in C.pickupNote" :key="i"><br v-if="i">{{ l }}</template></div>
       <label class="fld-label">取貨人姓名 <span class="req">*</span>
         <span class="samebuyer" @click="toggleSameBuyer"><span class="sb-box" :class="{on:sameBuyer}"></span>同訂購人資料</span>
       </label>
@@ -399,7 +391,7 @@
       <div class="modal-b">
         <!-- 1. 加 LINE 與付款說明 -->
         <div class="done-text" style="margin-top:0">
-          <p>※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們。中秋禮盒訂單統一透過 LINE 回覆。</p>
+          <p>※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們。{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。</p>
           <p>付款完成後，請於官方 LINE 提供以下資訊供核對：<br>1. 姓名　2. 手機　3. 訂購金額　4. 匯款帳號末 5 碼（LINE Pay 請提供收據）。</p>
           <p class="warn-red">如未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知。</p>
           <p>節慶訊息回覆量大，闆闆收到後會盡快回覆，再麻煩您耐心等候，非常感謝 🙏</p>
@@ -444,79 +436,47 @@ try {
 } catch (e) { console.warn('Firebase init skipped:', e); }
 // 本機開發（localhost / 直接開檔）時走測試模式，訂單不寫入正式資料庫
 const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || location.protocol==='file:';
+const C = window.CATALOG;
+document.title = `${C.year} 玖荷家${C.festivalName}禮盒 · 線上訂購`;
+document.documentElement.style.setProperty('--fest-emoji', JSON.stringify(C.emoji));   // 頂部背景裝飾
+const allOn = () => Object.fromEntries(C.products.map(p=>[p.id,true]));   // 預設全部上架
 
 createApp({
   data(){
     return {
       isLocal: IS_LOCAL,
+      C,
 
       MAX:15,
       buyer:{ name:'', phone:'', line:'' },
       recipient:{ name:'', phone:'', address:'', store:'', store2:'', storeCode:'', storeCode2:'', storeDate:'', slot:'' },
       sameBuyer:false,
       agree711:false,
-      enabled:{ A:true, B:true, C:true, D:true },
-      products:[
-        { id:'A', name:'9入可麗露禮盒 · A款', price:950, early:880, qty:0, open:false, img:'img/A.jpg', imgError:false,
-          contents:['鹹蛋黃肉鬆露露 1入','香草露露 1入','莓賣憨吉 1入','憂鬱星期一 1入','提拉露露 1入','玫瑰桃桃 1入','焦糖朵朵 1入','檸檬露露 1入','18歲的夏天 1入'] },
-        { id:'B', name:'9入可麗露禮盒 · B款', price:950, early:880, qty:0, open:false, img:'img/B.jpg', imgError:false,
-          contents:['鹹蛋黃肉鬆露露 2入','提拉露露 2入','焦糖朵朵 2入','檸檬露露 2入','香草露露 1入'] },
-        { id:'C', name:'4入可麗露禮盒 · C款', price:520, early:470, qty:0, open:false, img:'img/C.jpg', imgError:false,
-          contents:['鹹蛋黃肉鬆露露 1入','提拉露露 1入','焦糖朵朵 1入','檸檬露露 1入'] },
-        { id:'D', name:'4入可麗露禮盒 · D款', price:520, early:470, qty:0, open:false, img:'img/D.jpg', imgError:false,
-          contents:['鹹蛋黃肉鬆露露 2入','香草露露 2入'] },
-      ],
-      addons:[
-        { id:'cool', name:'保冷提袋', price:49, qty:0, sub:'保冷提袋至多裝 2 盒禮盒' },
-        { id:'paper', name:'紙提袋（鵝黃色）', price:20, qty:0, sub:'2026 中秋禮盒為手提包布款，不附提袋，如有提袋需求可自行加購' },
-      ],
-      shippings:[
-        { id:'store', name:'到店取貨', mapUrl:'https://maps.app.goo.gl/9GxiiFAZ2UwGg7sA6', detail:'' },
-        { id:'711', name:'7-11 冷凍店到店 (運費 $120)', warn:'固定每週一、二寄出，恕無法指定到貨日期', notes:['超商運送時程約 3-4 天，遇節日超商及黑貓物流量大無法保證到貨日期','可寄離島，運送時程會比本島多 1–2 天'] },
-        { id:'cat', name:'黑貓冷凍宅配（運費 $180　滿 $5000 免運）', warn:'固定每週一、二寄出，恕無法指定到貨日期', notes:['黑貓運送時程約 1-2 天，遇節日超商及黑貓物流量大無法保證到貨日期','限本島寄送，離島運費另計'] },
-      ],
+      enabled: allOn(),
+      products: C.products.map(p=>({ ...p, qty:0, open:false, imgError:false })),
+      addons: C.addons.map(a=>({ ...a, qty:0 })),
+      shippings: C.shippings,
       shipping:'',
-      slots:['出貨時間: 9/7(一)–9/8(二) 出貨', '出貨時間: 9/21(一)–9/22(二) 出貨'],
-      agreements:[
-        { checked:false, text:'可麗露需冷凍保存，請儘早食用完畢以免影響口感及風味。' },
-        { checked:false, text:'商品為冷凍販售，請避免日光直射，並儘速冰回冷凍保存以維持風味。' },
-        { checked:false, text:'露露會儘可能包裝完整，但寄送有風險，無法保證 100% 完好無損，完美主義者下單前請再三考慮。' },
-        { checked:false, text:'商品不提供退換貨服務，下單前請務必確認仔細口味及數量。' },
-        { checked:false, text:'指定日期區間為出貨區間，如遇連假、節慶等導致物流貨量大，配送時間可能較平時延遲，敬請見諒。' },
-        { checked:false, text:'本商品屬保存期限較短之食品，依消保法不提供 7 日內無條件退貨；商品一旦遭退回將無法再寄出或販售，已付款項恕不退還。' },
-      ],
+      slots: C.slots,
+      agreements: C.agreements.map(text=>({ checked:false, text })),
       submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
     };
   },
   computed:{
     isEarlyBird(){
       const now = Date.now();
-      const start = new Date('2026-07-29T00:00:00+08:00').getTime(); // 優惠價實際 07/29 開始（顯示仍為 07/30）
-      const end   = new Date('2026-08-18T00:00:00+08:00').getTime(); // 優惠價至 08/17 全天
-      return now >= start && now < end;
+      return now >= new Date(C.earlyBird.start).getTime() && now < new Date(C.earlyBird.end).getTime();
     },
-    earlyEnded(){ return Date.now() >= new Date('2026-08-18T00:00:00+08:00').getTime(); },
-    // pickupDates(){
-    //   const out=[], pad=n=>String(n).padStart(2,'0'), wd=['日','一','二','三','四','五','六'];
-    //   const d=new Date(2026,7,29), end=new Date(2026,8,28); // 8/29 ~ 9/28
-    //   while(d<=end){
-    //     const w=d.getDay();
-    //     if(w!==2 && w!==3){ // 過濾週二、週三
-    //       out.push({ value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
-    //                  label:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}（${wd[w]}）` });
-    //     }
-    //     d.setDate(d.getDate()+1);
-    //   }
-    //   return out;
-    // },
+    earlyEnded(){ return Date.now() >= new Date(C.earlyBird.end).getTime(); },
     pickupDates(){
       const out=[], pad=n=>String(n).padStart(2,'0'), wd=['日','一','二','三','四','五','六'];
       const today=new Date(); today.setHours(0,0,0,0);
       const DAY=86400000;                                        // 一天的毫秒數
-      const d=new Date(2026,7,29), end=new Date(2026,8,28);      // 8/29 ~ 9/28
+      const ymd=v=>{ const [y,m,dd]=v.split('-').map(Number); return new Date(y,m-1,dd); };
+      const d=ymd(C.pickupRange.start), end=ymd(C.pickupRange.end);
       while(d<=end){
         const w=d.getDay();
-        if(w!==2 && w!==3){                                      // 過濾週二、週三
+        if(!C.pickupRange.closedWeekdays.includes(w)){            // 過濾公休日
           const diff=Math.round((d-today)/DAY);                  // 與今天相差幾天（負數=過去）
           out.push({
             value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
@@ -536,16 +496,15 @@ createApp({
     totalQty(){ return this.products.reduce((s,x)=>s+x.qty,0); },
     currentShip(){ return this.shippings.find(s=>s.id===this.shipping); },
     shipFee(){
-      const sub = this.itemTotal;
-      if(this.shipping==='store') return 0;
-      if(this.shipping==='711') return 120;
-      if(this.shipping==='cat') return sub>=5000 ? 0 : 180;
-      return 0;
+      const s = this.currentShip;
+      if(!s) return 0;
+      if(s.freeOver && this.itemTotal>=s.freeOver) return 0;
+      return s.fee || 0;
     },
     grandTotal(){ return this.itemTotal + this.shipFee; },
     freeShipHint(){
-      const sub=this.itemTotal;
-      if(this.shipping==='cat' && sub>0 && sub<5000) return `再買 $${5000-sub} 即可黑貓免運`;
+      const s=this.currentShip, sub=this.itemTotal;
+      if(s && s.freeOver && sub>0 && sub<s.freeOver) return `再買 $${s.freeOver-sub} 即可${s.freeShipName}免運`;
       return '';
     },
     agreedCount(){ return this.agreements.filter(a=>a.checked).length; },
@@ -569,7 +528,7 @@ createApp({
       else if(!this.shipValid){
         if(this.shipping==='store'){
           if(!r.storeDate) m.push('取貨日期');
-          else if(this.isClosedDay(r.storeDate)) m.push('取貨日期（避開公休二、三）');
+          else if(this.isClosedDay(r.storeDate)) m.push(`取貨日期（避開公休${C.pickupRange.closedWeekdays.map(w=>'日一二三四五六'[w]).join('、')}）`);
           if(!r.name) m.push('取貨人姓名');
           if(!r.phone) m.push('取貨人手機'); else if(!this.isPhone(r.phone)) m.push('取貨人手機格式有誤');
         }
@@ -598,8 +557,9 @@ createApp({
   },
   methods:{
     isOn(id){ return this.enabled[id] !== false; },
+    parts(n){ return Array.isArray(n) ? n : [n]; },   // 注意事項：字串或片段陣列
     unitPrice(p){ return this.isEarlyBird ? p.early : p.price; },
-    isClosedDay(dateStr){ if(!dateStr) return false; const wd=new Date(dateStr+'T00:00:00').getDay(); return wd===2||wd===3; },
+    isClosedDay(dateStr){ if(!dateStr) return false; const wd=new Date(dateStr+'T00:00:00').getDay(); return C.pickupRange.closedWeekdays.includes(wd); },
     isPhone(v){ return /^09\d{8}$/.test(String(v||'').replace(/\D/g,'')); },
     inc(p){ if(this.isOn(p.id) && p.qty < this.MAX) p.qty++; },
     dec(p){ if(p.qty>0) p.qty--; },
@@ -666,7 +626,7 @@ createApp({
       firebase.firestore().collection('settings').doc('config').onSnapshot(doc=>{
         const d = doc.exists ? doc.data() : {};
         if(d && d.paused){ location.replace('tempStop.html'); return; }  // 暫停接單→導向公告頁
-        if(d && d.enabled){ this.enabled = Object.assign({A:true,B:true,C:true,D:true}, d.enabled); }
+        if(d && d.enabled){ this.enabled = Object.assign(allOn(), d.enabled); }
       }, err=>console.warn('settings read:', err));
     },
   },

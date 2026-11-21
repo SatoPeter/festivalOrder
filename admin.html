@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="catalog.js"></script>
 <style>
   :root{
     --bg:#f1ece3; --panel:#ffffff; --ink:#33291f; --soft:#8a7864; --faint:#b6a892;
@@ -186,7 +187,7 @@
 
   <!-- 登入 -->
   <div v-if="!user" class="login">
-    <div class="logo">🥮</div>
+    <div class="logo">{{ C.emoji }}</div>
     <h1>玖荷家 · 訂單後台</h1>
     <p>請以管理員帳號登入</p>
     <input type="email" v-model.trim="email" placeholder="管理員 Email" @keyup.enter="login">
@@ -201,7 +202,7 @@
     <div class="localbar" v-if="isLocal">🔧 本機測試模式 — 顯示為正式資料，但「上下架 / 付款狀態」等變更不會寫入正式資料庫</div>
     <div class="topbar">
       <div class="brand-h">
-        <div class="ic">🥮</div>
+        <div class="ic">{{ C.emoji }}</div>
         <div>
           <h1>玖荷家訂單後台</h1>
           <div class="u">{{ user.email }}</div>
@@ -430,19 +431,18 @@ try {
 } catch(e){ console.warn(e); }
 // 本機開發時：可檢視正式資料，但變更不寫入正式資料庫
 const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || location.protocol==='file:';
+const C = window.CATALOG;
+const allOn = () => Object.fromEntries(C.products.map(p=>[p.id,true]));   // 預設全部上架
 
 createApp({
   data(){
-    return { FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
+    return { C, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
              orders:[], loading:true, filter:'all', kw:'',
              cols:{ time:true, buyer:true, items:true }, colMenu:false, toast:'', toastTimer:null, confirmOrder:null,
              calYear:new Date().getFullYear(), calMonth:new Date().getMonth(),
              selectedDate:(()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;})(),
-             enabled:{A:true,B:true,C:true,D:true},
-             productDefs:[
-               {id:'A', name:'9入禮盒 A款'}, {id:'B', name:'9入禮盒 B款'},
-               {id:'C', name:'4入禮盒 C款'}, {id:'D', name:'4入禮盒 D款'},
-             ] };
+             enabled: allOn(),
+             productDefs: C.products.map(p=>({ id:p.id, name:p.short || p.name })) };
   },
   computed:{
     pendingCount(){ return this.orders.filter(o=>o.status!=='paid').length; },
@@ -529,7 +529,7 @@ createApp({
     loadSettings(){
       firebase.firestore().collection('settings').doc('config').onSnapshot(doc=>{
         const d = doc.exists ? doc.data() : {};
-        if(d && d.enabled) this.enabled = Object.assign({A:true,B:true,C:true,D:true}, d.enabled);
+        if(d && d.enabled) this.enabled = Object.assign(allOn(), d.enabled);
         this.paused = !!(d && d.paused);
       }, err=>console.warn('settings:', err));
     },

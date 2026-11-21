@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>玖荷家中秋禮盒 · 線上預購暫停開放</title>
+<title>玖荷家節慶禮盒 · 線上預購暫停開放</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="catalog.js"></script>
 <style>
   :root{
     --bg:#f6f1e7; --card:#fff; --ink:#3d3126; --soft:#7a6a58;
@@ -26,7 +27,7 @@
     max-width:460px;width:100%;box-shadow:var(--shadow);overflow:hidden;text-align:center;
   }
   .top{background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;padding:34px 26px 30px;position:relative;overflow:hidden}
-  .top::after{content:"🥮";position:absolute;right:-16px;bottom:-24px;font-size:120px;opacity:.16}
+  .top::after{content:var(--fest-emoji,"");position:absolute;right:-16px;bottom:-24px;font-size:120px;opacity:.16}
   .brand{font-size:13px;letter-spacing:4px;opacity:.9}
   .moon{font-size:52px;margin:6px 0 2px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
   .top h1{font-size:22px;letter-spacing:1px;margin-top:6px}
@@ -52,14 +53,14 @@
   <div class="card">
     <div class="top">
       <div class="brand">JIUHO HOUSE</div>
-      <div class="moon">🌕</div>
-      <h1>玖荷家中秋禮盒</h1>
+      <div class="moon" id="festIcon"></div>
+      <h1 id="festTitle">玖荷家節慶禮盒</h1>
       <div class="badge">🕑 線上預購暫停開放中</div>
     </div>
     <div class="body">
       <p class="lead">謝謝大家的熱情支持 🙏</p>
       <p>目前訂單量較大，為了讓每一顆可麗露都維持最佳品質與新鮮度，<span class="hl">線上預購暫時關閉</span>。</p>
-      <p>預計 <span class="hl">明天重新開放</span>，屆時再麻煩您回來訂購，敬請見諒 🥮</p>
+      <p>預計 <span class="hl">明天重新開放</span>，屆時再麻煩您回來訂購，敬請見諒 <span id="festEmoji"></span></p>
 
       <div class="divider"></div>
 
@@ -77,6 +78,16 @@
   </div>
 
 <script>
+  // 依目前檔期（catalog.js）顯示標題與圖示；用 textContent，不用 innerHTML
+  (function(){
+    const C = window.CATALOG;
+    if (!C) return;
+    document.title = `玖荷家${C.festivalName}禮盒 · 線上預購暫停開放`;
+    document.getElementById('festTitle').textContent = `玖荷家${C.festivalName}禮盒`;
+    document.getElementById('festIcon').textContent = C.icon;
+    document.getElementById('festEmoji').textContent = C.emoji;
+    document.documentElement.style.setProperty('--fest-emoji', JSON.stringify(C.emoji));   // 背景裝飾
+  })();
   // 若管理員已重新開放，自動導回訂購頁
   try {
     const cfg = window.FIREBASE_CONFIG || {};
