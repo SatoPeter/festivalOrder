@@ -212,7 +212,7 @@ Authentication ──── 管理員 Email/密碼登入
         && request.auth.token.email == 'jiuhohouse@gmail.com';
   }
   ```
-  - 【現況】規則已改用 `isAdmin()`（2026-11-21）。
+  - 【現況】規則已改用 `isAdmin()`，並已部署正式站（2026-11-21）。
   - 不檢查 `email_verified`：在 Console 手動建立的帳號預設是「未驗證」，加了會把管理員自己鎖在外面。安全性改由「關閉自行註冊」補足，且同一個 email 不能重複註冊。
   - 必須在 Firebase Console → Authentication → 設定 → 使用者動作，取消勾選「啟用建立（註冊）」。【現況】已關閉（2026-11-21）。
 - **`festival` 必填**：建立訂單時 `festival` 必須存在且在允許清單內。
@@ -330,7 +330,7 @@ Authentication ──── 管理員 Email/密碼登入
 
 ## 14. 待辦事項（依優先順序）
 
-1. 🔴 ~~規則改用 `isAdmin()`~~（已改，待規則測試通過後部署）；~~關閉 Authentication 自行註冊~~（已完成 2026-11-21）
+1. ✅ ~~規則改用 `isAdmin()`~~（已部署正式站 2026-11-21）；~~關閉 Authentication 自行註冊~~（已完成 2026-11-21）
 2. 🔴 ~~`git init` 與 `.gitignore`~~（已完成）；建立私人 GitHub repo
 3. 🔴 **備份並補欄位**：備份既有訂單到本機，幫中秋訂單補上 `festival: 'moon'` 並核對（依第 6 節）
 4. 🔴 **春節檔期準備**：抽出 `catalog.js`、程式加入 `festival` 欄位（依第 5 節最小修改範圍）
