@@ -1,6 +1,6 @@
 // 備份：把 orders 與 settings 全部匯出成 JSON（保留時間戳記等原始型別）
 // 用法：node scripts/backup.js <備份資料夾>
-// 備份檔含客人個資：資料夾必須在專案外，完成核對後用 7-Zip 加密並刪除原檔（見 CLAUDE.md 第 6 節）。
+// 備份檔含客人個資：資料夾必須在專案外，完成核對後加密壓縮（WinRAR RAR5 或 7-Zip，含加密檔名）並刪除原檔（見 CLAUDE.md 第 6 節）。
 'use strict';
 const fs = require('fs');
 const path = require('path');
