@@ -181,6 +181,8 @@ Authentication ──── 管理員 Email/密碼登入
 
 維持使用原專案 `festivalorder`（網址與 QR code 不變），先把現有資料備份到本機，再直接幫既有訂單補上新欄位。
 
+【現況】已於 2026-11-21 完成（58 筆，已付款 56 筆／115,229 元，核對一致）。
+
 ### 步驟
 1. **備份**：用 Node.js 腳本（Firebase Admin SDK）把 `orders` 與 `settings` 全部匯出成 JSON，存到本機。
    - 用 JSON 而不是後台的 CSV：JSON 保留原始型別（數字、清單、時間戳記），需要時可以完整還原；CSV 不行。
@@ -334,7 +336,7 @@ Authentication ──── 管理員 Email/密碼登入
 
 1. ✅ ~~規則改用 `isAdmin()`~~（已部署正式站 2026-11-21）；~~關閉 Authentication 自行註冊~~（已完成 2026-11-21）
 2. ✅ ~~`git init` 與 `.gitignore`~~（已完成）；~~建立私人 GitHub repo~~（已完成 2026-11-21，`SatoPeter/festivalOrder`）
-3. 🔴 **備份並補欄位**：備份既有訂單到本機，幫中秋訂單補上 `festival: 'moon'` 並核對（依第 6 節）
+3. ✅ ~~**備份並補欄位**~~（已完成 2026-11-21：58 筆中秋訂單補上 `festival: 'moon'`，核對全部通過；腳本見 `scripts/`）。⚠ 在待辦 #4 部署前維持暫停接單，否則新訂單會缺 `festival`（萬一發生，重跑 `backfill-festival.js --write` 即可）
 4. 🔴 **春節檔期準備**：抽出 `catalog.js`、程式加入 `festival` 欄位（依第 5 節最小修改範圍）
 5. 🟠 規則加入暫停接單檢查、欄位白名單、list 數量上限
 6. 🟠 CSV 匯出防公式注入
