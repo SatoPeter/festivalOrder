@@ -43,7 +43,7 @@ Authentication ──── 管理員 Email/密碼登入
 | `index.html` | 客人訂購表單（首頁） |
 | `admin.html` | 管理員後台（需登入） |
 | `tempStop.html` | 暫停接單公告頁，`settings/config.paused == true` 時首頁自動導向 |
-| `catalog.js` | 【目標】**目前檔期**的設定：節慶代碼、名稱、商品、價格、早鳥期間、運費、出貨區間、注意事項 |
+| `catalog.js` | **目前檔期**的設定：節慶代碼、名稱、圖示、商品、價格、早鳥期間、運費、出貨梯次、店取日期與公休日、注意事項、同意條款 |
 | `firebase-config.js` | Firebase 前端公開設定 |
 | `firestore.rules` | 資料庫安全規則（＝後端邏輯） |
 | `firebase.json` | Hosting / Firestore 部署設定 |
@@ -77,7 +77,9 @@ Authentication ──── 管理員 Email/密碼登入
   - 改用打包後，`dist/` 由 CI 產生後部署，**不 commit 進 repo**
 
 ### 檔期設定（單一資料來源）
-- 【現況】商品、價格、早鳥期間、運費、出貨區間、取貨日期、注意事項寫死在 `index.html` 的 `data()` 與 `computed`；「中秋」字樣寫死在 `index.html`（7 處）與 `tempStop.html` 的標題。
+- 【現況】已完成（2026-11-22，分支 `spring-2027`）：三頁都讀 `catalog.js`，HTML 不再寫死節慶名稱、圖示、日期、價格與商品 id。實際欄位以 `catalog.js` 內的註解為準，下方範例只示意結構。
+  - `<title>` 的靜態文字為通用的「玖荷家節慶禮盒」，載入後由 JS 依 `CATALOG` 更新；LINE／FB 連結預覽抓的是靜態文字。
+  - 文案中要加粗的片段寫成 `{ b:'…' }`，由模板以 `{{ }}` 渲染，不使用 `v-html`。
 - 【目標】全部移到 `catalog.js`，`index.html`、`admin.html`、`tempStop.html` 都引用它：
   ```js
   window.CATALOG = {
@@ -155,8 +157,9 @@ Authentication ──── 管理員 Email/密碼登入
 | `admin.html` 統計 | 待付款數、已付款數、營收依目前篩選的節慶計算，避免春節營收混入中秋 |
 | `admin.html` CSV 匯出 | 第一欄加「節慶」；檔名改為 `玖荷家訂單_<節慶名稱>_<日期>.csv` |
 | `admin.html` 出貨日分組（約第 470 行） | 移除寫死的 `2026-`，年份改由訂單 `createdAt` 推算（春節出貨可能跨年，需處理 12 月下單、1 月出貨） |
-| `tempStop.html` | 標題與內文的「中秋」改讀 `CATALOG.festivalName` |
-| `index.html` | 7 處「中秋」字樣改讀 `CATALOG.festivalName` |
+| `tempStop.html` | ~~標題與內文的「中秋」改讀 `CATALOG.festivalName`~~（已完成，含圖示） |
+| `index.html` | ~~7 處「中秋」字樣改讀 `CATALOG.festivalName`~~（已完成，所有檔期內容皆移到 `catalog.js`） |
+| `admin.html` 備貨日曆 | 日曆與當日備貨數量寫死 A–D 四款（約第 262–284、470–492 行），春節商品 id 不同會全部顯示 0；改為依訂單實際品項動態產生 |
 | 商品 id | 春節商品使用 `spring-` 前綴，避免與中秋 `A`–`D` 的上下架設定互相干擾 |
 
 不需要改的：`settings/config` 結構（`paused` 全域共用、`enabled` 因商品 id 唯一而不衝突）。
@@ -337,7 +340,7 @@ Authentication ──── 管理員 Email/密碼登入
 1. ✅ ~~規則改用 `isAdmin()`~~（已部署正式站 2026-11-21）；~~關閉 Authentication 自行註冊~~（已完成 2026-11-21）
 2. ✅ ~~`git init` 與 `.gitignore`~~（已完成）；~~建立私人 GitHub repo~~（已完成 2026-11-21，`SatoPeter/festivalOrder`）
 3. ✅ ~~**備份並補欄位**~~（已完成 2026-11-21：58 筆中秋訂單補上 `festival: 'moon'`，核對全部通過；腳本見 `scripts/`）。⚠ 在待辦 #4 部署前維持暫停接單，否則新訂單會缺 `festival`（萬一發生，重跑 `backfill-festival.js --write` 即可）
-4. 🔴 **春節檔期準備**：抽出 `catalog.js`、程式加入 `festival` 欄位（依第 5 節最小修改範圍）
+4. 🔴 **春節檔期準備**（分支 `spring-2027`）：~~步驟 1 抽出 `catalog.js`~~（已完成 2026-11-22）→ 步驟 2 程式加入 `festival` 欄位（依第 5 節最小修改範圍）→ 步驟 3 填入春節內容（等 Peter 提供新需求規格）→ 步驟 4 測試與部署
 5. 🟠 規則加入暫停接單檢查、欄位白名單、list 數量上限
 6. 🟠 CSV 匯出防公式注入
 7. 🟠 後台標記付款前核對金額
