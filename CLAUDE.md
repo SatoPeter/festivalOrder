@@ -151,15 +151,15 @@ Authentication ──── 管理員 Email/密碼登入
 
 | 位置 | 修改內容 |
 |------|----------|
-| `index.html` `buildOrder()` | 加入 `festival: CATALOG.festival` |
-| `firestore.rules` `isValidOrder()` | 檢查 `d.festival in ['general','moon','spring','dragonboat']` |
-| `admin.html` 列表 | 新增節慶篩選（預設為 `CATALOG.festival`，可選「全部」），每筆顯示節慶標籤 |
-| `admin.html` 統計 | 待付款數、已付款數、營收依目前篩選的節慶計算，避免春節營收混入中秋 |
-| `admin.html` CSV 匯出 | 第一欄加「節慶」；檔名改為 `玖荷家訂單_<節慶名稱>_<日期>.csv` |
-| `admin.html` 出貨日分組（約第 470 行） | 移除寫死的 `2026-`，年份改由訂單 `createdAt` 推算（春節出貨可能跨年，需處理 12 月下單、1 月出貨） |
+| `index.html` `buildOrder()` | ~~加入 `festival: CATALOG.festival`~~（已完成） |
+| `firestore.rules` `isValidOrder()` | ~~檢查 `d.festival in ['general','moon','spring','dragonboat']`~~（已完成） |
+| `admin.html` 列表 | ~~新增節慶篩選（預設為 `CATALOG.festival`，可選「全部」），每筆顯示節慶標籤~~（已完成） |
+| `admin.html` 統計 | ~~待付款數、已付款數、營收依目前篩選的節慶計算，避免春節營收混入中秋~~（已完成） |
+| `admin.html` CSV 匯出 | ~~第一欄加「節慶」；檔名改為 `玖荷家訂單_<節慶名稱>_<日期>.csv`~~（已完成） |
+| `admin.html` 出貨日分組（約第 470 行） | ~~移除寫死的 `2026-`，年份改由訂單 `createdAt` 推算（春節出貨可能跨年，需處理 12 月下單、1 月出貨）~~（已完成） |
 | `tempStop.html` | ~~標題與內文的「中秋」改讀 `CATALOG.festivalName`~~（已完成，含圖示） |
 | `index.html` | ~~7 處「中秋」字樣改讀 `CATALOG.festivalName`~~（已完成，所有檔期內容皆移到 `catalog.js`） |
-| `admin.html` 備貨日曆 | 日曆與當日備貨數量寫死 A–D 四款（約第 262–284、470–492 行），春節商品 id 不同會全部顯示 0；改為依訂單實際品項動態產生 |
+| `admin.html` 備貨日曆 | ~~日曆與當日備貨數量寫死 A–D 四款（約第 262–284、470–492 行），春節商品 id 不同會全部顯示 0；改為依訂單實際品項動態產生~~（已完成） |
 | 商品 id | 春節商品使用 `spring-` 前綴，避免與中秋 `A`–`D` 的上下架設定互相干擾 |
 
 不需要改的：`settings/config` 結構（`paused` 全域共用、`enabled` 因商品 id 唯一而不衝突）。
@@ -222,7 +222,7 @@ Authentication ──── 管理員 Email/密碼登入
   - 【現況】規則已改用 `isAdmin()`，並已部署正式站（2026-11-21）。
   - 不檢查 `email_verified`：在 Console 手動建立的帳號預設是「未驗證」，加了會把管理員自己鎖在外面。安全性改由「關閉自行註冊」補足，且同一個 email 不能重複註冊。
   - 必須在 Firebase Console → Authentication → 設定 → 使用者動作，取消勾選「啟用建立（註冊）」。【現況】已關閉（2026-11-21）。
-- **`festival` 必填**：建立訂單時 `festival` 必須存在且在允許清單內。
+- **`festival` 必填**：建立訂單時 `festival` 必須存在且在允許清單內。【現況】已加入規則與測試（分支 `spring-2027`，尚未部署）。
 - **欄位白名單**：建立訂單時用 `request.resource.data.keys().hasOnly([...])` 限制欄位（含 `festival`）；管理員更新時用 `diff().affectedKeys().hasOnly(['status','payMethod','adminNote'])` 限制可改欄位。
 - **暫停接單必須在規則擋**：【目標】`allow create` 加上 `!isPaused()`（讀取 `settings/config.paused`）。
 - **每個字串欄位都要有型別與長度上限**，每個 list 都要有數量上限（例如 `items.size() <= 10`）。
@@ -340,7 +340,11 @@ Authentication ──── 管理員 Email/密碼登入
 1. ✅ ~~規則改用 `isAdmin()`~~（已部署正式站 2026-11-21）；~~關閉 Authentication 自行註冊~~（已完成 2026-11-21）
 2. ✅ ~~`git init` 與 `.gitignore`~~（已完成）；~~建立私人 GitHub repo~~（已完成 2026-11-21，`SatoPeter/festivalOrder`）
 3. ✅ ~~**備份並補欄位**~~（已完成 2026-11-21：58 筆中秋訂單補上 `festival: 'moon'`，核對全部通過；腳本見 `scripts/`）。⚠ 在待辦 #4 部署前維持暫停接單，否則新訂單會缺 `festival`（萬一發生，重跑 `backfill-festival.js --write` 即可）
-4. 🔴 **春節檔期準備**（分支 `spring-2027`）：~~步驟 1 抽出 `catalog.js`~~（已完成 2026-11-22）→ 步驟 2 程式加入 `festival` 欄位（依第 5 節最小修改範圍）→ 步驟 3 填入春節內容（等 Peter 提供新需求規格）→ 步驟 4 測試與部署
+4. 🔴 **春節檔期準備**（分支 `spring-2027`）：~~步驟 1 抽出 `catalog.js`~~（已完成 2026-11-22）→ 步驟 2：2a 程式加入 `festival` 欄位（依第 5 節最小修改範圍）、2b 付款期限 48 小時倒數、2c 每週出貨上限（見下方新需求）→ 步驟 3 填入春節內容（等 Peter 提供新需求規格）→ 步驟 4 測試與部署
+   - **春節新需求（2026-11-22 確認）**
+     - 2b 付款期限：送出訂單後的確認視窗顯示 48 小時倒數，倒數＝付款期限；「填單日期 +1 日內」的文字改為「48 小時內」。
+     - 2c 每週出貨上限：每週（週四至週一）出貨合計 ≤ 1000 顆，不分口味；系統自動擋（公開計數器＋安全規則檢查，額滿的日期／梯次在訂購頁反灰）；送出即計入、含未付款，逾期未付款由管理員在後台「作廢」後釋放名額。
+     - 春節價格：9 入 A、B 早鳥 $990／原價 $1060；4 入 C、D 早鳥 $590／原價 $650；早鳥期間 2026/12/01–12/21。
 5. 🟠 規則加入暫停接單檢查、欄位白名單、list 數量上限
 6. 🟠 CSV 匯出防公式注入
 7. 🟠 後台標記付款前核對金額

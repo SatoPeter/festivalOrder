@@ -28,7 +28,8 @@ service cloud.firestore {
     // 驗證新訂單的欄位，擋掉亂送 / 竄改
     function isValidOrder() {
       let d = request.resource.data;
-      return d.name is string  && d.name.size()  > 0 && d.name.size()  <= 50
+      return d.festival is string && d.festival in ['general', 'moon', 'spring', 'dragonboat']
+          && d.name is string  && d.name.size()  > 0 && d.name.size()  <= 50
           && d.phone is string && d.phone.size() > 0 && d.phone.size() <= 30
           && d.items is list   && d.items.size() > 0
           && d.total is number && d.total >= 0 && d.total <= 1000000

@@ -9,7 +9,7 @@ const ADMIN = { email: 'jiuhohouse@gmail.com' };
 let env;
 
 const validOrder = () => ({
-  name: '測試客人', phone: '0912345678',
+  festival: 'moon', name: '測試客人', phone: '0912345678',
   items: [{ id: 'A', name: '測試禮盒', price: 950, qty: 1 }],
   total: 950, status: 'pending', createdAt: serverTimestamp(),
 });
@@ -63,4 +63,15 @@ test('欄位不合法的訂單會被擋下', async () => {
   await assertFails(addDoc(collection(anon(), 'orders'), { ...validOrder(), status: 'paid' }));
   await assertFails(addDoc(collection(anon(), 'orders'), { ...validOrder(), name: '' }));
   await assertFails(addDoc(collection(anon(), 'orders'), { ...validOrder(), createdAt: new Date('2020-01-01') }));
+});
+test('festival 缺漏或不在允許清單的訂單會被擋下', async () => {
+  const noFest = validOrder(); delete noFest.festival;
+  await assertFails(addDoc(collection(anon(), 'orders'), noFest));
+  await assertFails(addDoc(collection(anon(), 'orders'), { ...validOrder(), festival: 'xmas' }));
+  await assertFails(addDoc(collection(anon(), 'orders'), { ...validOrder(), festival: 1 }));
+});
+test('四種節慶代碼都可以建立訂單', async () => {
+  for (const f of ['general', 'moon', 'spring', 'dragonboat']) {
+    await assertSucceeds(addDoc(collection(anon(), 'orders'), { ...validOrder(), festival: f }));
+  }
 });

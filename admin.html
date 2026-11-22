@@ -92,6 +92,9 @@
   .colmenu .cm:hover{background:var(--brand-soft)}
   .colmenu .cm input{accent-color:var(--brand)}
   .count{font-size:12.5px;color:var(--soft);margin-left:auto}
+  .fest-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;color:var(--soft);font-weight:600}
+  .fest-bar select{padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:13.5px;background:var(--panel)}
+  .fest-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#fff;background:#b8814e;border-radius:4px;padding:1px 6px}
 
   /* 表格 */
   .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
@@ -214,9 +217,17 @@
       </div>
     </div>
 
+    <!-- 節慶篩選：統計、日曆、列表、CSV 都依這裡計算 -->
+    <div class="fest-bar">檢視節慶
+      <select v-model="festFilter">
+        <option v-for="(n,k) in FEST_NAMES" :key="k" :value="k">{{ n }}</option>
+        <option value="all">全部</option>
+      </select>
+    </div>
+
     <!-- 統計 -->
     <div class="stats">
-      <div class="stat"><span class="ic">📋</span><div class="n">{{ orders.length }}</div><div class="l">總訂單</div></div>
+      <div class="stat"><span class="ic">📋</span><div class="n">{{ festOrders.length }}</div><div class="l">總訂單</div></div>
       <div class="stat"><span class="ic">⏳</span><div class="n">{{ pendingCount }}</div><div class="l">待付款</div></div>
       <div class="stat g"><span class="ic">✅</span><div class="n">{{ paidCount }}</div><div class="l">已付款</div></div>
       <div class="stat"><span class="ic">💰</span><div class="n">${{ revenue.toLocaleString() }}</div><div class="l">已付款金額</div></div>
@@ -260,17 +271,11 @@
       </div>
       <div class="prep-tot">
         <span class="ptl">{{ selLabel }}到店取貨（現場）</span>
-        <span class="qt a">A款 {{ dayTotals.pickup.A }}</span>
-        <span class="qt b">B款 {{ dayTotals.pickup.B }}</span>
-        <span class="qt c">C款 {{ dayTotals.pickup.C }}</span>
-        <span class="qt d">D款 {{ dayTotals.pickup.D }}</span>
+        <span v-for="(id,i) in prepIds" :key="id" class="qt" :class="qtClass(i)">{{ prepLabel(id) }}款 {{ dayTotals.pickup[id] || 0 }}</span>
       </div>
       <div class="prep-tot">
         <span class="ptl">{{ selLabel }}宅配 &amp; 店到店（寄送）</span>
-        <span class="qt a">A款 {{ dayTotals.ship.A }}</span>
-        <span class="qt b">B款 {{ dayTotals.ship.B }}</span>
-        <span class="qt c">C款 {{ dayTotals.ship.C }}</span>
-        <span class="qt d">D款 {{ dayTotals.ship.D }}</span>
+        <span v-for="(id,i) in prepIds" :key="id" class="qt" :class="qtClass(i)">{{ prepLabel(id) }}款 {{ dayTotals.ship[id] || 0 }}</span>
       </div>
       <div class="cal-grid single">
         <div class="cal-dow" v-for="w in ['日','一','二','三','四','五','六']" :key="w">{{ w }}</div>
@@ -279,10 +284,7 @@
             <template v-if="cell">
               <div class="cd">{{ cell.d }}</div>
               <div class="qt-list" v-if="cell.sum">
-                <span v-if="cell.sum.A" class="qt a">A{{ cell.sum.A }}</span>
-                <span v-if="cell.sum.B" class="qt b">B{{ cell.sum.B }}</span>
-                <span v-if="cell.sum.C" class="qt c">C{{ cell.sum.C }}</span>
-                <span v-if="cell.sum.D" class="qt d">D{{ cell.sum.D }}</span>
+                <template v-for="(id,i) in prepIds" :key="id"><span v-if="cell.sum[id]" class="qt" :class="qtClass(i)">{{ prepLabel(id) }}{{ cell.sum[id] }}</span></template>
               </div>
             </template>
           </div>
@@ -329,7 +331,7 @@
           </thead>
           <tbody>
             <tr v-for="o in filtered" :key="o.id" :class="{paid:o.status==='paid', stale:isStale(o)}">
-              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}</td>
+              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}<br><span class="fest-tag">{{ festName(o.festival) }}</span></td>
               <td v-if="cols.buyer">
                 <div class="pb">
                   <div class="pb-row"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.name }}</span></div>
@@ -433,10 +435,11 @@ try {
 const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || location.protocol==='file:';
 const C = window.CATALOG;
 const allOn = () => Object.fromEntries(C.products.map(p=>[p.id,true]));   // 預設全部上架
+const FEST_NAMES = { general:'一般', moon:'中秋', spring:'春節', dragonboat:'端午' };   // 新增節慶時同步更新（CLAUDE.md 第 5 節）
 
 createApp({
   data(){
-    return { C, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
+    return { C, FEST_NAMES, festFilter: C.festival, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
              orders:[], loading:true, filter:'all', kw:'',
              cols:{ time:true, buyer:true, items:true }, colMenu:false, toast:'', toastTimer:null, confirmOrder:null,
              calYear:new Date().getFullYear(), calMonth:new Date().getMonth(),
@@ -445,11 +448,13 @@ createApp({
              productDefs: C.products.map(p=>({ id:p.id, name:p.short || p.name })) };
   },
   computed:{
-    pendingCount(){ return this.orders.filter(o=>o.status!=='paid').length; },
-    paidCount(){ return this.orders.filter(o=>o.status==='paid').length; },
-    revenue(){ return this.orders.filter(o=>o.status==='paid').reduce((s,o)=>s+(o.total||0),0); },
+    // 目前篩選節慶的訂單：統計、日曆、列表、CSV 的共同來源
+    festOrders(){ return this.festFilter==='all' ? this.orders : this.orders.filter(o=>o.festival===this.festFilter); },
+    pendingCount(){ return this.festOrders.filter(o=>o.status!=='paid').length; },
+    paidCount(){ return this.festOrders.filter(o=>o.status==='paid').length; },
+    revenue(){ return this.festOrders.filter(o=>o.status==='paid').reduce((s,o)=>s+(o.total||0),0); },
     filtered(){
-      let list = this.orders;
+      let list = this.festOrders;
       if(this.filter==='pending') list=list.filter(o=>o.status!=='paid');
       if(this.filter==='paid') list=list.filter(o=>o.status==='paid');
       if(this.kw){ const k=this.kw.toLowerCase();
@@ -462,21 +467,35 @@ createApp({
     // 依日期彙整：pickup=到店取貨(現場)、ship=宅配&店到店(寄送)
     prepByDate(){
       const pad=n=>String(n).padStart(2,'0');
-      const blank=()=>({A:0,B:0,C:0,D:0});
       const map={};
-      this.orders.forEach(o=>{
+      this.festOrders.forEach(o=>{
         let key=null, grp=null;
         if(o.shipMethodId==='store' && o.pickupDate){ key=o.pickupDate; grp='pickup'; }
-        else if(o.shipSlot){ const m=String(o.shipSlot).match(/(\d{1,2})\/(\d{1,2})/); if(m){ key=`2026-${pad(m[1])}-${pad(m[2])}`; grp='ship'; } }
+        else if(o.shipSlot){
+          const m=String(o.shipSlot).match(/(\d{1,2})\/(\d{1,2})/);
+          if(m){
+            // 年份由下單時間推算；出貨月份比下單月份小代表跨年（例：12 月下單、1 月出貨）
+            const c=o.createdAt && o.createdAt.toDate ? o.createdAt.toDate() : new Date();
+            const y=c.getFullYear() + (+m[1] < c.getMonth()+1 ? 1 : 0);
+            key=`${y}-${pad(m[1])}-${pad(m[2])}`; grp='ship';
+          }
+        }
         else if(o.pickupDate){ key=o.pickupDate; grp='pickup'; }
         if(!key||!grp) return;
-        if(!map[key]) map[key]={pickup:blank(), ship:blank()};
-        (o.items||[]).forEach(it=>{ if(map[key][grp][it.id]!=null) map[key][grp][it.id]+=(it.qty||0); });
+        if(!map[key]) map[key]={pickup:{}, ship:{}};
+        (o.items||[]).forEach(it=>{ map[key][grp][it.id]=(map[key][grp][it.id]||0)+(it.qty||0); });
       });
       return map;
     },
+    // 日曆要顯示的商品：目前檔期依 catalog.js 順序，其他檔期依訂單內實際出現的品項
+    prepIds(){
+      const ids = this.festFilter===C.festival ? C.products.map(p=>p.id) : [];
+      const extra = new Set();
+      this.festOrders.forEach(o=>(o.items||[]).forEach(it=>{ if(!ids.includes(it.id)) extra.add(it.id); }));
+      return ids.concat([...extra].sort());
+    },
     monthLabel(){ return `${this.calYear} 年 ${this.calMonth+1} 月`; },
-    dayTotals(){ return this.prepByDate[this.selectedDate] || {pickup:{A:0,B:0,C:0,D:0}, ship:{A:0,B:0,C:0,D:0}}; },
+    dayTotals(){ return this.prepByDate[this.selectedDate] || {pickup:{}, ship:{}}; },
     selLabel(){ if(!this.selectedDate) return '請點選日期 '; const p=this.selectedDate.split('-'); return `${+p[1]}/${+p[2]} `; },
     calGrid(){
       const pad=n=>String(n).padStart(2,'0');
@@ -488,8 +507,8 @@ createApp({
       for(let d=1;d<=days;d++){
         const key=`${y}-${pad(m+1)}-${pad(d)}`;
         const p=this.prepByDate[key]||null;
-        const sum=p?{A:p.pickup.A+p.ship.A, B:p.pickup.B+p.ship.B, C:p.pickup.C+p.ship.C, D:p.pickup.D+p.ship.D}:null;
-        const any=sum && (sum.A+sum.B+sum.C+sum.D)>0;
+        let sum=null, any=false;
+        if(p){ sum={}; this.prepIds.forEach(id=>{ sum[id]=(p.pickup[id]||0)+(p.ship[id]||0); if(sum[id]) any=true; }); }
         cells.push({d, key, prep:any?p:null, sum:any?sum:null});
       }
       while(cells.length%7!==0) cells.push(null);
@@ -499,6 +518,9 @@ createApp({
   },
   methods:{
     isOn(id){ return this.enabled[id] !== false; },
+    festName(f){ return FEST_NAMES[f] || '未標示'; },
+    prepLabel(id){ return this.festFilter==='all' ? String(id) : String(id).replace(/^[a-z]+-/,''); },   // spring-A → A；「全部」時保留前綴以區分檔期
+    qtClass(i){ return 'abcd'[i%4]; },
     shortShip(s){ return (s||'—').split('（')[0]; },
     copy(text, label){
       const done=()=>{ this.toast = label ? ('　'+label) : ''; clearTimeout(this.toastTimer); this.toastTimer=setTimeout(()=>this.toast='',1500); };
@@ -584,9 +606,9 @@ createApp({
       return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}\n${p(d.getHours())}:${p(d.getMinutes())}`;
     },
     exportCSV(){
-      const head=['訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','商品金額','運費','合計','狀態','付款方式','備註'];
+      const head=['節慶','訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','商品金額','運費','合計','狀態','付款方式','備註'];
       const rows=this.filtered.map(o=>[
-        o.id, this.fmtTime(o.createdAt).replace('\n',' '), o.name, o.phone, o.line||'', o.earlyBird?'是':'',
+        this.festName(o.festival), o.id, this.fmtTime(o.createdAt).replace('\n',' '), o.name, o.phone, o.line||'', o.earlyBird?'是':'',
         (o.items||[]).map(i=>`${i.name}x${i.qty}`).join(' '),
         (o.addons||[]).map(a=>`${a.name}x${a.qty}`).join(' '),
         o.shipMethod||'', o.recipientName||'', o.recipientPhone||'', o.pickupDate||'', o.shipSlot||'', o.recipientStore||'', o.recipientStoreCode||'', o.recipientStore2||'', o.recipientStoreCode2||'', o.recipientAddress||'',
@@ -598,7 +620,7 @@ createApp({
       const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob);
-      a.download=`玖荷家訂單_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download=`玖荷家訂單_${this.festFilter==='all'?'全部':this.festName(this.festFilter)}_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
     },
   },
