@@ -1,5 +1,6 @@
 {
   "projects": {
-    "prod": "festivalorder"
+    "prod": "festivalorder",
+    "staging": "festivalorder-staging"
   }
 }

@@ -308,7 +308,7 @@ Authentication ──── 管理員 Email/密碼登入
 | 環境 | 用途 | Firebase 專案 |
 |------|------|---------------|
 | 本機 Emulator | 寫規則測試、本機開發 | 不連線雲端 |
-| 測試 | 手機實測、給別人預覽 | 【目標】新建 `festivalorder-staging`（免費） |
+| 測試 | 手機實測、給別人預覽 | `festivalorder-staging`（2026-11-23 建立，網址 `festivalorder-staging.web.app`） |
 | 正式 | 客人下單 | `festivalorder` |
 
 - **測試和正式不分資料夾**，而是同一份程式碼部署到不同 Firebase 專案。用 `.firebaserc` 設定別名（`staging` / `prod`），`firebase-config.js` 依網址自動選用對應專案的設定。
@@ -376,6 +376,6 @@ Authentication ──── 管理員 Email/密碼登入
 5. 🟠 規則加入暫停接單檢查、欄位白名單、list 數量上限
 6. 🟠 CSV 匯出防公式注入
 7. 🟠 後台標記付款前核對金額
-8. 🟡 建立測試專案 `festivalorder-staging`、規則測試、GitHub Actions
+8. 🟡 ~~建立測試專案 `festivalorder-staging`~~（已完成 2026-11-23）、~~規則測試~~（已完成）、GitHub Actions
 9. 🟡 限制 apiKey 網域、啟用 App Check、設定安全標頭
 10. 🟡 個資告知與保存期限
