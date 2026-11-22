@@ -94,6 +94,14 @@
   .count{font-size:12.5px;color:var(--soft);margin-left:auto}
   .fest-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;color:var(--soft);font-weight:600}
   .fest-bar select{padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:13.5px;background:var(--panel)}
+  .wk-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+  .wk-row .wk-d{min-width:150px;font-weight:600}
+  .wk-row .wk-bar{flex:1;height:8px;background:#eee;border-radius:4px;overflow:hidden}
+  .wk-row .wk-bar i{display:block;height:100%;background:var(--brand)}
+  .wk-row .wk-n{min-width:110px;text-align:right;font-variant-numeric:tabular-nums}
+  .wk-row.over .wk-n,.wk-row.over .wk-d{color:var(--warn);font-weight:800}
+  .wk-row.over .wk-bar i{background:var(--warn)}
+  .rel-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#777;background:#e6e1d8;border-radius:4px;padding:1px 6px}
   .fest-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#fff;background:#b8814e;border-radius:4px;padding:1px 6px}
 
   /* 表格 */
@@ -292,6 +300,18 @@
       </div>
     </div>
 
+    <!-- 每週出貨量（所有檔期合計） -->
+    <div class="panel">
+      <h3>📦 每週出貨量（週四～週一）</h3>
+      <div class="sub">每週上限 {{ weeklyCap }} 顆，送出就計入（含未付款）；超過 {{ C.payDeadlineHours }} 小時未付款的訂單，會在開啟後台時自動釋放名額。逾期後才付款會補回名額，可能超過上限（紅字）。</div>
+      <div v-if="!weekRows.length" class="sub">目前還沒有計入上限的訂單。</div>
+      <div class="wk-row" v-for="w in weekRows" :key="w.id" :class="{over: w.count>weeklyCap}">
+        <span class="wk-d">{{ w.label }}</span>
+        <span class="wk-bar"><i :style="{width: Math.min(100, w.count/weeklyCap*100)+'%'}"></i></span>
+        <span class="wk-n">{{ w.count }} / {{ weeklyCap }} 顆</span>
+      </div>
+    </div>
+
     <!-- 工具列 -->
     <div class="toolbar">
       <div class="seg">
@@ -331,7 +351,7 @@
           </thead>
           <tbody>
             <tr v-for="o in filtered" :key="o.id" :class="{paid:o.status==='paid', stale:isStale(o)}">
-              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}<br><span class="fest-tag">{{ festName(o.festival) }}</span></td>
+              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}<br><span class="fest-tag">{{ festName(o.festival) }}</span><br v-if="o.capReleased && o.status!=='paid'"><span class="rel-tag" v-if="o.capReleased && o.status!=='paid'">已釋放名額</span></td>
               <td v-if="cols.buyer">
                 <div class="pb">
                   <div class="pb-row"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.name }}</span></div>
@@ -435,11 +455,12 @@ try {
 const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || location.protocol==='file:';
 const C = window.CATALOG;
 const allOn = () => Object.fromEntries(C.products.map(p=>[p.id,true]));   // 預設全部上架
+const DEFAULT_WEEKLY_CAP = 1000;   // 與 firestore.rules 的 weeklyCap() 預設值一致
 const FEST_NAMES = { general:'一般', moon:'中秋', spring:'春節', dragonboat:'端午' };   // 新增節慶時同步更新（CLAUDE.md 第 5 節）
 
 createApp({
   data(){
-    return { C, FEST_NAMES, festFilter: C.festival, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
+    return { C, FEST_NAMES, festFilter: C.festival, capCounts:{}, weeklyCap:DEFAULT_WEEKLY_CAP, releasing:false, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
              orders:[], loading:true, filter:'all', kw:'',
              cols:{ time:true, buyer:true, items:true }, colMenu:false, toast:'', toastTimer:null, confirmOrder:null,
              calYear:new Date().getFullYear(), calMonth:new Date().getMonth(),
@@ -494,6 +515,14 @@ createApp({
       this.festOrders.forEach(o=>(o.items||[]).forEach(it=>{ if(!ids.includes(it.id)) extra.add(it.id); }));
       return ids.concat([...extra].sort());
     },
+    // 每週出貨量列表（新到舊）
+    weekRows(){
+      const wd='日一二三四五六', fmt=d=>`${d.getMonth()+1}/${d.getDate()}(${wd[d.getDay()]})`;
+      return Object.keys(this.capCounts).sort().reverse().map(id=>{
+        const [y,m,d]=id.split('-').map(Number), s=new Date(y,m-1,d), e=new Date(y,m-1,d+4);
+        return { id, count:this.capCounts[id], label:`${y} ${fmt(s)}–${fmt(e)}` };
+      });
+    },
     monthLabel(){ return `${this.calYear} 年 ${this.calMonth+1} 月`; },
     dayTotals(){ return this.prepByDate[this.selectedDate] || {pickup:{}, ship:{}}; },
     selLabel(){ if(!this.selectedDate) return '請點選日期 '; const p=this.selectedDate.split('-'); return `${+p[1]}/${+p[2]} `; },
@@ -545,7 +574,7 @@ createApp({
     loadOrders(){
       this.loading=true;
       firebase.firestore().collection('orders').orderBy('createdAt','desc')
-        .onSnapshot(snap=>{ this.orders = snap.docs.map(d=>({id:d.id, ...d.data()})); this.loading=false; },
+        .onSnapshot(snap=>{ this.orders = snap.docs.map(d=>({id:d.id, ...d.data()})); this.loading=false; this.releaseExpired(); },
           err=>{ console.error(err); this.loading=false; });
     },
     loadSettings(){
@@ -553,7 +582,36 @@ createApp({
         const d = doc.exists ? doc.data() : {};
         if(d && d.enabled) this.enabled = Object.assign(allOn(), d.enabled);
         this.paused = !!(d && d.paused);
+        this.weeklyCap = (d && d.weeklyCap) || DEFAULT_WEEKLY_CAP;
       }, err=>console.warn('settings:', err));
+      firebase.firestore().collection('capacity').onSnapshot(snap=>{
+        const m={}; snap.forEach(doc=>{ m[doc.id]=doc.data().count||0; }); this.capCounts=m;
+      }, err=>console.warn('capacity:', err));
+    },
+    // 逾期未付款（超過 payDeadlineHours）的訂單：扣回該週計數器，並標記 capReleased，避免重複釋放
+    // 訂單本身不刪除、不改狀態；本機測試模式不寫入
+    async releaseExpired(){
+      if(IS_LOCAL || this.releasing) return;
+      const limit = C.payDeadlineHours*3600*1000;
+      const due = this.orders.filter(o=>o.capWeek && o.pieces && o.status!=='paid' && !o.capReleased && o.createdAt
+        && (Date.now() - (o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt)).getTime()) > limit);
+      if(!due.length) return;
+      this.releasing = true;
+      const db = firebase.firestore();
+      for(const o of due){
+        try{
+          await db.runTransaction(async t=>{
+            const oRef=db.collection('orders').doc(o.id), cRef=db.collection('capacity').doc(o.capWeek);
+            const os=await t.get(oRef), cs=await t.get(cRef);
+            const cur=os.data();
+            if(!cur || cur.status==='paid' || cur.capReleased) return;      // 期間內已付款或已釋放就跳過
+            const count=cs.exists ? (cs.data().count||0) : 0;
+            t.set(cRef, { count: Math.max(0, count - (cur.pieces||0)) }, { merge:true });
+            t.update(oRef, { capReleased: true });
+          });
+        }catch(e){ console.warn('釋放名額失敗', o.id, e); }
+      }
+      this.releasing = false;
     },
     togglePause(){
       const next=!this.paused;
@@ -596,7 +654,17 @@ createApp({
       const upd = { status };
       if(status==='paid') upd.payMethod = method || '';
       else upd.payMethod = '';
-      firebase.firestore().collection('orders').doc(this.confirmOrder.id).update(upd).catch(e=>alert('更新失敗：'+e.message));
+      const o = this.confirmOrder, db = firebase.firestore();
+      if(status==='paid' && o.capReleased && o.capWeek){
+        // 逾期後才付款：名額已釋放，補回該週計數器（可能超過上限，後台以紅字提示）
+        db.runTransaction(async t=>{
+          const cRef=db.collection('capacity').doc(o.capWeek), cs=await t.get(cRef);
+          t.set(cRef, { count: (cs.exists ? (cs.data().count||0) : 0) + (o.pieces||0) }, { merge:true });
+          t.update(db.collection('orders').doc(o.id), { ...upd, capReleased: false });
+        }).catch(e=>alert('更新失敗：'+e.message));
+      } else {
+        db.collection('orders').doc(o.id).update(upd).catch(e=>alert('更新失敗：'+e.message));
+      }
       this.confirmOrder=null;
     },
     fmtTime(ts){

@@ -95,6 +95,8 @@
   .cond .cnote{font-size:12px;color:var(--ink-soft);margin-bottom:8px;white-space:pre-line}
   .slot{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;font-size:13.5px}
   .slot.on{border-color:var(--brand);background:#fdf7ee}
+  .slot.full{opacity:.6;cursor:not-allowed;background:#f4f4f4;flex-wrap:wrap}
+  .full-tag{flex-basis:100%;margin-left:24px;font-size:12px;color:var(--warn);font-weight:700}
   .slot .dot{width:16px;height:16px;border-radius:50%;border:2px solid #cbb89a;flex:none;position:relative}
   .slot.on .dot{border-color:var(--brand)}
   .slot.on .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--brand)}
@@ -304,8 +306,9 @@
       <label class="fld-label">取貨時間 <span class="req">*</span></label>
       <select class="dsel" v-model="recipient.storeDate">
         <option value="">請選擇取貨日期</option>
-        <option v-for="d in pickupDates" :key="d.value" :value="d.value" :disabled="d.disabled">{{ d.label }}</option>
+        <option v-for="d in pickupDates" :key="d.value" :value="d.value" :disabled="d.disabled || !d.capOk">{{ d.label }}{{ d.capOk ? '' : '（本週已達出貨上限，無法選取）' }}</option>
       </select>
+      <div class="warn-txt" v-if="capNotice">{{ capNotice }}</div>
     </div>
 
     <!-- 7-11 條件式欄位 -->
@@ -321,9 +324,10 @@
       <div class="warn-txt" v-if="recipient.phone && !isPhone(recipient.phone)">請輸入正確的手機號碼（09 開頭、共 10 碼）。</div>
 
       <label class="fld-label">出貨時間 <span class="req">*</span></label>
-      <div class="slot" v-for="s in slots" :key="s" :class="{on:recipient.slot===s}" @click="recipient.slot=s">
-        <span class="dot"></span>{{ s }}
+      <div class="slot" v-for="s in slots" :key="s.label" :class="{on:recipient.slot===s.label, full:!slotOk(s)}" @click="slotOk(s) && (recipient.slot=s.label)">
+        <span class="dot"></span>{{ s.label }}<span class="full-tag" v-if="!slotOk(s)">本週已達出貨上限，無法選取</span>
       </div>
+      <div class="warn-txt" v-if="capNotice">{{ capNotice }}</div>
 
       <a class="emap" href="https://www.uniopen.com/map/search?service=66" target="_blank" rel="noopener">🔍 查詢 7-11 冷凍店門市（開新分頁）</a>
       <div class="cnote" style="margin-top:6px">查到門市後，請把「門市名稱」與「門市店號」分別填入下方欄位；並請另填一個備用門市，以防主要門市無法收件。</div>
@@ -356,9 +360,10 @@
       <input type="text" v-model.trim="recipient.address" placeholder="請填完整宅配地址">
 
       <label class="fld-label">出貨時間 <span class="req">*</span></label>
-      <div class="slot" v-for="s in slots" :key="s" :class="{on:recipient.slot===s}" @click="recipient.slot=s">
-        <span class="dot"></span>{{ s }}
+      <div class="slot" v-for="s in slots" :key="s.label" :class="{on:recipient.slot===s.label, full:!slotOk(s)}" @click="slotOk(s) && (recipient.slot=s.label)">
+        <span class="dot"></span>{{ s.label }}<span class="full-tag" v-if="!slotOk(s)">本週已達出貨上限，無法選取</span>
       </div>
+      <div class="warn-txt" v-if="capNotice">{{ capNotice }}</div>
     </div>
   </div>
 
@@ -506,6 +511,13 @@ const C = window.CATALOG;
 document.title = `${C.year} 玖荷家${C.festivalName}禮盒 · 線上訂購`;
 document.documentElement.style.setProperty('--fest-emoji', JSON.stringify(C.emoji));   // 頂部背景裝飾
 const allOn = () => Object.fromEntries(C.products.map(p=>[p.id,true]));   // 預設全部上架
+const DEFAULT_WEEKLY_CAP = 1000;   // 每週出貨上限（顆）；與 firestore.rules 的 weeklyCap() 預設值一致，可用 settings/config.weeklyCap 覆寫
+// 日期所屬的出貨週（週四～週一），回傳該週週四的日期字串，例如 '2027-01-07'
+function weekOf(dateStr){
+  const [y,m,d]=dateStr.split('-').map(Number), t=new Date(y,m-1,d), pad=n=>String(n).padStart(2,'0');
+  t.setDate(t.getDate() - (t.getDay()+3)%7);                 // 往回推到週四（週四=0、週五=1 … 週一=4）
+  return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+}
 
 createApp({
   data(){
@@ -525,7 +537,7 @@ createApp({
       shipping:'',
       slots: C.slots,
       agreements: C.agreements.map(text=>({ checked:false, text })),
-      remotePaused:false, payDeadline:0, now:Date.now(), reviewing:false, submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
+      remotePaused:false, payDeadline:0, now:Date.now(), capUsed:{}, weeklyCap:DEFAULT_WEEKLY_CAP, capNotice:'', reviewing:false, submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
     };
   },
   computed:{
@@ -547,7 +559,8 @@ createApp({
           out.push({
             value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
             label:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}（${wd[w]}）`,
-            disabled: Math.abs(diff)<=7                          // 今天前後 7 天內反灰
+            disabled: Math.abs(diff)<=7,                         // 今天前後 7 天內反灰
+            capOk: this.weekOk(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)   // 該週名額是否足夠
           });
         }
         d.setDate(d.getDate()+1);
@@ -569,6 +582,13 @@ createApp({
       return p+a;
     },
     totalQty(){ return this.products.reduce((s,x)=>s+x.qty,0); },
+    cartPieces(){ return this.products.reduce((s,x)=>s+x.qty*x.pieces,0); },   // 可麗露總顆數（不分口味）
+    currentSlot(){ return this.slots.find(s=>s.label===this.recipient.slot); },
+    // 這筆訂單佔用哪一週：到店看取貨日，超商／宅配看出貨梯次首日
+    orderWeek(){
+      if(this.shipping==='store') return this.recipient.storeDate ? weekOf(this.recipient.storeDate) : '';
+      return this.currentSlot ? weekOf(this.currentSlot.date) : '';
+    },
     currentShip(){ return this.shippings.find(s=>s.id===this.shipping); },
     shipFee(){
       const s = this.currentShip;
@@ -586,9 +606,9 @@ createApp({
     allAgreed(){ return this.agreements.every(a=>a.checked); },
     shipValid(){
       const r=this.recipient;
-      if(this.shipping==='store') return !!(r.name && this.isPhone(r.phone) && r.storeDate && !this.isClosedDay(r.storeDate));
-      if(this.shipping==='711')  return !!(r.name && this.isPhone(r.phone) && r.slot && r.store && r.storeCode && r.store2 && r.storeCode2 && this.agree711);
-      if(this.shipping==='cat')  return !!(r.name && this.isPhone(r.phone) && r.slot && r.address);
+      if(this.shipping==='store') return !!(r.name && this.isPhone(r.phone) && r.storeDate && !this.isClosedDay(r.storeDate) && this.weekOk(r.storeDate));
+      if(this.shipping==='711')  return !!(r.name && this.isPhone(r.phone) && r.slot && this.slotOk(this.currentSlot) && r.store && r.storeCode && r.store2 && r.storeCode2 && this.agree711);
+      if(this.shipping==='cat')  return !!(r.name && this.isPhone(r.phone) && r.slot && this.slotOk(this.currentSlot) && r.address);
       return false;
     },
     canSubmit(){
@@ -633,6 +653,16 @@ createApp({
   methods:{
     isOn(id){ return this.enabled[id] !== false; },
     parts(n){ return Array.isArray(n) ? n : [n]; },   // 注意事項：字串或片段陣列
+    weekLeft(week){ return this.weeklyCap - (this.capUsed[week] || 0); },
+    // 該日期所屬週的剩餘名額是否放得下目前購物車（購物車為空時，只要還有名額即可）
+    weekOk(dateStr){ const left=this.weekLeft(weekOf(dateStr)); return this.cartPieces>0 ? left>=this.cartPieces : left>0; },
+    slotOk(s){ return !!s && this.weekOk(s.date); },
+    // 購物車或名額變動後，已選的日期／梯次若放不下就取消選取並提示
+    recheckCapacity(){
+      const r=this.recipient;
+      if(this.shipping==='store' && r.storeDate && !this.weekOk(r.storeDate)){ r.storeDate=''; this.capNotice='您選的取貨日期本週已達出貨上限，已取消選取，請改選其他日期。'; }
+      if(this.shipping!=='store' && r.slot && !this.slotOk(this.currentSlot)){ r.slot=''; this.capNotice='您選的出貨時間本週已達出貨上限，已取消選取，請改選其他時間。'; }
+    },
     unitPrice(p){ return this.isEarlyBird ? p.early : p.price; },
     isClosedDay(dateStr){ if(!dateStr) return false; const wd=new Date(dateStr+'T00:00:00').getDay(); return C.pickupRange.closedWeekdays.includes(wd); },
     isPhone(v){ return /^09\d{8}$/.test(String(v||'').replace(/\D/g,'')); },
@@ -651,7 +681,9 @@ createApp({
         phone: this.buyer.phone,
         line: this.buyer.line || '',
         earlyBird: this.isEarlyBird,
-        items: this.products.filter(p=>p.qty>0).map(p=>({id:p.id,name:p.name,price:this.unitPrice(p),qty:p.qty})),
+        items: this.products.filter(p=>p.qty>0).map(p=>({id:p.id,name:p.name,price:this.unitPrice(p),qty:p.qty,pieces:p.pieces})),
+        pieces: this.cartPieces,
+        capWeek: this.orderWeek,
         addons: this.addons.filter(a=>a.qty>0).map(a=>({id:a.id,name:a.name,price:a.price,qty:a.qty})),
         shipMethod: this.currentShip ? this.currentShip.name : '',
         shipMethodId: this.shipping,
@@ -679,13 +711,25 @@ createApp({
       try{
         const order = this.buildOrder();
         order.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-        const ref = await firebase.firestore().collection('orders').add(order);
+        // 訂單與該週計數器在同一筆交易寫入；安全規則會檢查計數器加總正確且不超過上限
+        const db = firebase.firestore(), cap = this.weeklyCap;
+        const ref = db.collection('orders').doc();
+        const capRef = db.collection('capacity').doc(order.capWeek);
+        await db.runTransaction(async t=>{
+          const snap = await t.get(capRef);
+          const used = snap.exists ? (snap.data().count || 0) : 0;
+          if(used + order.pieces > cap){ const e=new Error('CAP_FULL'); e.left=Math.max(0, cap-used); throw e; }
+          t.set(ref, order);
+          t.set(capRef, { count: used + order.pieces, lastOrder: ref.id });
+        });
         this.orderId = ref.id;
         this.startCountdown();
         this.submitted = true;
       }catch(e){
         console.error(e);
-        this.errorMsg = '送出失敗，請檢查網路後再試，或直接私訊官方 LINE 訂購。';
+        this.errorMsg = e && e.message==='CAP_FULL'
+          ? `您選的日期本週已達出貨上限（本週剩餘 ${e.left} 顆），請按「返回修改」改選其他日期。`
+          : '送出失敗，請檢查網路後再試，或直接私訊官方 LINE 訂購。';
       }finally{ this.saving=false; }
     },
     // 付款期限 = 送出當下 + payDeadlineHours；每秒更新畫面
@@ -714,13 +758,23 @@ createApp({
         this.remotePaused = !!(d && d.paused);
         if(d && d.paused && !IS_LOCAL){ location.replace('tempStop.html'); return; }  // 暫停接單→導向公告頁（本機測試不導向，方便預覽）
         if(d && d.enabled){ this.enabled = Object.assign(allOn(), d.enabled); }
+        this.weeklyCap = (d && d.weeklyCap) || DEFAULT_WEEKLY_CAP;
       }, err=>console.warn('settings read:', err));
+      // 各週已訂顆數（公開資料，只有數字）
+      firebase.firestore().collection('capacity').onSnapshot(snap=>{
+        const m={}; snap.forEach(doc=>{ m[doc.id]=doc.data().count||0; }); this.capUsed=m;
+      }, err=>console.warn('capacity read:', err));
     },
   },
   watch:{
-    shipping(){ this.recipient={name:'',phone:'',address:'',store:'',store2:'',storeCode:'',storeCode2:'',storeDate:'',slot:''}; this.agree711=false; this.sameBuyer=false; },
+    shipping(){ this.recipient={name:'',phone:'',address:'',store:'',store2:'',storeCode:'',storeCode2:'',storeDate:'',slot:''}; this.agree711=false; this.sameBuyer=false; this.capNotice=''; },
     'buyer.name'(v){ if(this.sameBuyer) this.recipient.name=v; },
     'buyer.phone'(v){ if(this.sameBuyer) this.recipient.phone=v; },
+    cartPieces(){ this.recheckCapacity(); },
+    capUsed(){ this.recheckCapacity(); },
+    weeklyCap(){ this.recheckCapacity(); },
+    'recipient.storeDate'(v){ if(v) this.capNotice=''; },
+    'recipient.slot'(v){ if(v) this.capNotice=''; },
   },
   mounted(){ this.loadSettings(); },
 }).mount('#app');

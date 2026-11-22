@@ -32,15 +32,15 @@ window.CATALOG = {
   // ── 商品 ──
   productHint: '中秋禮盒為套組固定搭配販售，恕無法更換其他口味。禮盒皆附保冰劑、精美包布、氣質流蘇。',
   // id 必須跨檔期唯一（新檔期加節慶前綴，例如 spring-A）；中秋 2026 沿用 A–D
-  // short：後台上下架與備貨顯示用的短名稱
+  // short：後台上下架與備貨顯示用的短名稱；pieces：每盒可麗露顆數（計算每週出貨上限用）
   products: [
-    { id:'A', name:'9入可麗露禮盒 · A款', short:'9入禮盒 A款', price:950, early:880, img:'img/A.jpg',
+    { id:'A', name:'9入可麗露禮盒 · A款', short:'9入禮盒 A款', pieces:9, price:950, early:880, img:'img/A.jpg',
       contents:['鹹蛋黃肉鬆露露 1入','香草露露 1入','莓賣憨吉 1入','憂鬱星期一 1入','提拉露露 1入','玫瑰桃桃 1入','焦糖朵朵 1入','檸檬露露 1入','18歲的夏天 1入'] },
-    { id:'B', name:'9入可麗露禮盒 · B款', short:'9入禮盒 B款', price:950, early:880, img:'img/B.jpg',
+    { id:'B', name:'9入可麗露禮盒 · B款', short:'9入禮盒 B款', pieces:9, price:950, early:880, img:'img/B.jpg',
       contents:['鹹蛋黃肉鬆露露 2入','提拉露露 2入','焦糖朵朵 2入','檸檬露露 2入','香草露露 1入'] },
-    { id:'C', name:'4入可麗露禮盒 · C款', short:'4入禮盒 C款', price:520, early:470, img:'img/C.jpg',
+    { id:'C', name:'4入可麗露禮盒 · C款', short:'4入禮盒 C款', pieces:4, price:520, early:470, img:'img/C.jpg',
       contents:['鹹蛋黃肉鬆露露 1入','提拉露露 1入','焦糖朵朵 1入','檸檬露露 1入'] },
-    { id:'D', name:'4入可麗露禮盒 · D款', short:'4入禮盒 D款', price:520, early:470, img:'img/D.jpg',
+    { id:'D', name:'4入可麗露禮盒 · D款', short:'4入禮盒 D款', pieces:4, price:520, early:470, img:'img/D.jpg',
       contents:['鹹蛋黃肉鬆露露 2入','香草露露 2入'] },
   ],
   addons: [
@@ -63,8 +63,11 @@ window.CATALOG = {
     { id:'cat', name:'黑貓冷凍宅配（運費 $180　滿 $5000 免運）', fee:180, freeOver:5000, freeShipName:'黑貓', warn:'固定每週一、二寄出，恕無法指定到貨日期',
       notes:['黑貓運送時程約 1-2 天，遇節日超商及黑貓物流量大無法保證到貨日期','限本島寄送，離島運費另計'] },
   ],
-  // 超商／宅配的出貨梯次
-  slots: ['出貨時間: 9/7(一)–9/8(二) 出貨', '出貨時間: 9/21(一)–9/22(二) 出貨'],
+  // 超商／宅配的出貨梯次：label 顯示文字（也存進訂單）；date 出貨首日，用來判斷屬於哪一週（週四～週一）
+  slots: [
+    { label:'出貨時間: 9/7(一)–9/8(二) 出貨', date:'2026-09-07' },
+    { label:'出貨時間: 9/21(一)–9/22(二) 出貨', date:'2026-09-21' },
+  ],
 
   // ── 到店取貨：可選日期範圍（含頭尾）、公休星期（0=日 … 6=六）、店取說明（每個元素一行）──
   pickupRange: { start:'2026-08-29', end:'2026-09-28', closedWeekdays:[2,3] },
