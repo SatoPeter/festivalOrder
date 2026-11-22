@@ -80,6 +80,8 @@ Authentication ──── 管理員 Email/密碼登入
 - 【現況】已完成（2026-11-22，分支 `spring-2027`）：三頁都讀 `catalog.js`，HTML 不再寫死節慶名稱、圖示、日期、價格與商品 id。實際欄位以 `catalog.js` 內的註解為準，下方範例只示意結構。
   - `<title>` 的靜態文字為通用的「玖荷家節慶禮盒」，載入後由 JS 依 `CATALOG` 更新；LINE／FB 連結預覽抓的是靜態文字。
   - 文案中要加粗的片段寫成 `{ b:'…' }`，由模板以 `{{ }}` 渲染，不使用 `v-html`。
+  - 除了文案與商品，下列**規則參數**也在 `catalog.js`，換檔期只改設定：`payDeadlineHours`（付款期限）、`leadDays`（下單後幾天起才能取貨／出貨）、`maxQty`（每款上限盒數）、`products[].pieces`（每盒顆數）、`shippings[].fee`／`boxes`／`freeOver`（每箱運費、箱數公式、免運門檻）、`slots[].date`（梯次首日）、`pickupRange`（店取日期與公休日）。
+  - 每週出貨上限 `weeklyCap` 例外，放在 Firestore `settings/config`（規則要讀得到）。
 - 【目標】全部移到 `catalog.js`，`index.html`、`admin.html`、`tempStop.html` 都引用它：
   ```js
   window.CATALOG = {
@@ -139,6 +141,7 @@ Authentication ──── 管理員 Email/密碼登入
 | `capReleased` | bool | 管理員（後台自動） | 逾期未付款、名額已釋放；逾期後才付款時改回 `false` 並補回名額 |
 | `addons` | list<{id,name,price,qty}> | 客人 | 加購品項 |
 | `shipMethod` / `shipMethodId` | string | 客人 | 取貨方式（`store` / `711` / `cat`） |
+| `shipBoxes` | int（0–100） | 客人 | 寄送箱數，依 `catalog.js` 取貨方式的 `boxes` 公式計算；到店取貨為 0（中秋舊訂單沒有） |
 | `recipientName` / `recipientPhone` / `recipientAddress` | string | 客人 | 收件資訊 |
 | `recipientStore(2)` / `recipientStoreCode(2)` | string | 客人 | 超商主要／備用門市 |
 | `pickupDate` / `shipSlot` | string | 客人 | 到店取貨日／出貨區間 |
@@ -365,6 +368,11 @@ Authentication ──── 管理員 Email/密碼登入
      - ~~2c 每週出貨上限~~（已完成）：每週（週四至週一）出貨合計 ≤ 1000 顆，不分口味；訂單與 `capacity/{week}` 計數器同一筆交易寫入，規則檢查加總與上限；名額不足的日期／梯次在訂購頁反灰並註明「本週已達出貨上限，無法選取」；逾期未付款由後台開啟時自動釋放（方案 A），逾期後付款補回。資料結構見第 5 節。
      - 送出流程改為「先預覽，再建立」兩段式（已完成），避免建立後按「返回修改」重複下單。
      - 春節價格：9 入 A、B 早鳥 $990／原價 $1060；4 入 C、D 早鳥 $590／原價 $650；早鳥期間 2026/12/01–12/21。
+     - 春節日期（2026-11-23 確認）：到店取貨 2027/1/2–2/10（週二、三不取貨）；7-11／黑貓出貨梯次 1/4–1/5、1/11–1/12、1/18–1/19、1/25–1/26、2/1（最後出貨日）。
+     - ~~下單 +7 天規則~~（已完成 3a）：取貨日、出貨梯次首日必須 ≥ 下單日 + 7 天（`leadDays`），之前的反灰；7-11／黑貓改為下拉選單；名額不足照樣反灰。
+     - ~~依箱數計運費~~（已完成 3a）：運費 = 箱數 × 每箱運費（假設 7-11 $120、黑貓 $180，黑貓商品滿 $5000 仍免運，待 Peter 確認）。
+       - 7-11 箱數 = ⌈(⌈9 入盒數 ÷ 2⌉ + ⌈4 入盒數 ÷ 4⌉) ÷ 2⌉
+       - 黑貓箱數 = max(⌈9 入盒數 ÷ 6⌉, ⌈(4 入盒數 + 4 × ⌈9 入盒數 ÷ 3⌉) ÷ 16⌉)
 5. 🟠 規則加入暫停接單檢查、欄位白名單、list 數量上限
 6. 🟠 CSV 匯出防公式注入
 7. 🟠 後台標記付款前核對金額

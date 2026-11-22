@@ -374,7 +374,7 @@
               </td>
               <td>
                 <div class="ship-lines">
-                  <span class="ship-tag">{{ shortShip(o.shipMethod) }}</span>
+                  <span class="ship-tag">{{ shortShip(o.shipMethod) }}<template v-if="o.shipBoxes"> · {{ o.shipBoxes }} 箱</template></span>
                   <!-- 到店取貨 -->
                   <template v-if="o.shipMethodId==='store'">
                     <div class="sl" v-if="o.pickupDate"><span class="sl-txt"><span class="k">取貨日：</span>{{ o.pickupDate }}</span></div>
@@ -674,12 +674,12 @@ createApp({
       return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}\n${p(d.getHours())}:${p(d.getMinutes())}`;
     },
     exportCSV(){
-      const head=['節慶','訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','商品金額','運費','合計','狀態','付款方式','備註'];
+      const head=['節慶','訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','箱數','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','商品金額','運費','合計','狀態','付款方式','備註'];
       const rows=this.filtered.map(o=>[
         this.festName(o.festival), o.id, this.fmtTime(o.createdAt).replace('\n',' '), o.name, o.phone, o.line||'', o.earlyBird?'是':'',
         (o.items||[]).map(i=>`${i.name}x${i.qty}`).join(' '),
         (o.addons||[]).map(a=>`${a.name}x${a.qty}`).join(' '),
-        o.shipMethod||'', o.recipientName||'', o.recipientPhone||'', o.pickupDate||'', o.shipSlot||'', o.recipientStore||'', o.recipientStoreCode||'', o.recipientStore2||'', o.recipientStoreCode2||'', o.recipientAddress||'',
+        o.shipMethod||'', o.shipBoxes||'', o.recipientName||'', o.recipientPhone||'', o.pickupDate||'', o.shipSlot||'', o.recipientStore||'', o.recipientStoreCode||'', o.recipientStore2||'', o.recipientStoreCode2||'', o.recipientAddress||'',
         o.itemTotal, o.shipFee, o.total,
         o.status==='paid'?'已付款':'待付款', (o.status==='paid'?this.payLabel(o.payMethod):''), o.adminNote||'',
       ]);

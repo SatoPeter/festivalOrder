@@ -85,6 +85,7 @@ service cloud.firestore {
           && validItem(d.items, 4) && validItem(d.items, 5) && validItem(d.items, 6) && validItem(d.items, 7)
           && d.pieces is int && d.pieces > 0 && d.pieces == orderPieces(d.items)
           && d.capWeek is string && d.capWeek.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (!('shipBoxes' in d) || (d.shipBoxes is int && d.shipBoxes >= 0 && d.shipBoxes <= 100))
           && d.total is number && d.total >= 0 && d.total <= 1000000
           && d.status == 'pending'
           && d.createdAt == request.time;   // 只能用伺服器時間，防偽造

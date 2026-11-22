@@ -9,6 +9,8 @@ window.CATALOG = {
   emoji: '🥮',                 // 暫停公告頁文字結尾的小圖示
 
   payDeadlineHours: 48,        // 付款期限：送出訂單後幾小時內要完成付款（確認視窗倒數）
+  leadDays: 7,                 // 下單日 + 幾天（含）之後的取貨日／出貨梯次才能選
+  maxQty: 15,                  // 每款禮盒、加購品最多可訂幾個
 
   // ── 訂購頁頂部 ──
   subtitle: '可麗露預購 · 線上訂購單',
@@ -55,7 +57,8 @@ window.CATALOG = {
     label: '7/30–8/17',
   },
 
-  // ── 取貨方式：fee 運費；freeOver 滿額免運門檻；freeShipName 免運提示用的名稱 ──
+  // ── 取貨方式：fee 每箱運費；boxes 箱數公式（可省略＝固定 1 箱），參數 n9／n4 為 9 入／4 入盒數；
+  //    freeOver 商品金額滿額免運門檻；freeShipName 免運提示用的名稱 ──
   shippings: [
     { id:'store', name:'到店取貨', fee:0, mapUrl:'https://maps.app.goo.gl/9GxiiFAZ2UwGg7sA6', detail:'' },
     { id:'711', name:'7-11 冷凍店到店 (運費 $120)', fee:120, warn:'固定每週一、二寄出，恕無法指定到貨日期',

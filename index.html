@@ -324,9 +324,10 @@
       <div class="warn-txt" v-if="recipient.phone && !isPhone(recipient.phone)">請輸入正確的手機號碼（09 開頭、共 10 碼）。</div>
 
       <label class="fld-label">出貨時間 <span class="req">*</span></label>
-      <div class="slot" v-for="s in slots" :key="s.label" :class="{on:recipient.slot===s.label, full:!slotOk(s)}" @click="slotOk(s) && (recipient.slot=s.label)">
-        <span class="dot"></span>{{ s.label }}<span class="full-tag" v-if="!slotOk(s)">本週已達出貨上限，無法選取</span>
-      </div>
+      <select class="dsel" v-model="recipient.slot">
+        <option value="">請選擇出貨時間</option>
+        <option v-for="s in slotOptions" :key="s.label" :value="s.label" :disabled="!s.ok">{{ s.label }}{{ s.why }}</option>
+      </select>
       <div class="warn-txt" v-if="capNotice">{{ capNotice }}</div>
 
       <a class="emap" href="https://www.uniopen.com/map/search?service=66" target="_blank" rel="noopener">🔍 查詢 7-11 冷凍店門市（開新分頁）</a>
@@ -360,9 +361,10 @@
       <input type="text" v-model.trim="recipient.address" placeholder="請填完整宅配地址">
 
       <label class="fld-label">出貨時間 <span class="req">*</span></label>
-      <div class="slot" v-for="s in slots" :key="s.label" :class="{on:recipient.slot===s.label, full:!slotOk(s)}" @click="slotOk(s) && (recipient.slot=s.label)">
-        <span class="dot"></span>{{ s.label }}<span class="full-tag" v-if="!slotOk(s)">本週已達出貨上限，無法選取</span>
-      </div>
+      <select class="dsel" v-model="recipient.slot">
+        <option value="">請選擇出貨時間</option>
+        <option v-for="s in slotOptions" :key="s.label" :value="s.label" :disabled="!s.ok">{{ s.label }}{{ s.why }}</option>
+      </select>
       <div class="warn-txt" v-if="capNotice">{{ capNotice }}</div>
     </div>
   </div>
@@ -525,7 +527,7 @@ createApp({
       isLocal: IS_LOCAL,
       C,
 
-      MAX:15,
+      MAX: C.maxQty,
       buyer:{ name:'', phone:'', line:'' },
       recipient:{ name:'', phone:'', address:'', store:'', store2:'', storeCode:'', storeCode2:'', storeDate:'', slot:'' },
       sameBuyer:false,
@@ -559,7 +561,7 @@ createApp({
           out.push({
             value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
             label:`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}（${wd[w]}）`,
-            disabled: Math.abs(diff)<=7,                         // 今天前後 7 天內反灰
+            disabled: diff < C.leadDays,                         // 下單日 + leadDays 天之前（含過去日期）反灰
             capOk: this.weekOk(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)   // 該週名額是否足夠
           });
         }
@@ -584,6 +586,22 @@ createApp({
     totalQty(){ return this.products.reduce((s,x)=>s+x.qty,0); },
     cartPieces(){ return this.products.reduce((s,x)=>s+x.qty*x.pieces,0); },   // 可麗露總顆數（不分口味）
     currentSlot(){ return this.slots.find(s=>s.label===this.recipient.slot); },
+    // 出貨梯次下拉選單：未達下單 + leadDays 天的梯次顯示「已截止」，名額不足顯示「已達出貨上限」
+    slotOptions(){
+      return this.slots.map(s=>({ label:s.label, ok:this.slotOk(s),
+        why: !this.leadOk(s.date) ? '（已截止）' : !this.weekOk(s.date) ? '（本週已達出貨上限，無法選取）' : '' }));
+    },
+    // 9 入／4 入各幾盒（算箱數用）
+    boxCounts(){
+      const n=k=>this.products.filter(p=>p.pieces===k).reduce((s,p)=>s+p.qty,0);
+      return { n9:n(9), n4:n(4) };
+    },
+    // 箱數：依取貨方式的 boxes 公式，沒有公式時固定 1 箱；到店取貨不計箱數
+    shipBoxes(){
+      const s=this.currentShip;
+      if(!s || s.id==='store' || this.totalQty===0) return 0;
+      return s.boxes ? s.boxes(this.boxCounts) : 1;
+    },
     // 這筆訂單佔用哪一週：到店看取貨日，超商／宅配看出貨梯次首日
     orderWeek(){
       if(this.shipping==='store') return this.recipient.storeDate ? weekOf(this.recipient.storeDate) : '';
@@ -594,7 +612,7 @@ createApp({
       const s = this.currentShip;
       if(!s) return 0;
       if(s.freeOver && this.itemTotal>=s.freeOver) return 0;
-      return s.fee || 0;
+      return (s.fee || 0) * this.shipBoxes;                     // 運費 = 箱數 × 每箱運費
     },
     grandTotal(){ return this.itemTotal + this.shipFee; },
     freeShipHint(){
@@ -646,7 +664,7 @@ createApp({
       const lines=[];
       this.products.filter(p=>p.qty>0).forEach(p=>lines.push({label:`${p.name} × ${p.qty}`, value:`$${this.unitPrice(p)*p.qty}`}));
       this.addons.filter(a=>a.qty>0).forEach(a=>lines.push({label:`${a.name} × ${a.qty}`, value:`$${a.price*a.qty}`}));
-      if(this.currentShip) lines.push({label:`取貨：${this.currentShip.name.split('（')[0]}`, value: this.shipFee>0?`$${this.shipFee}`:'免運'});
+      if(this.currentShip) lines.push({label:`取貨：${this.currentShip.name.split('（')[0]}${this.currentShip.boxes && this.shipBoxes ? ` × ${this.shipBoxes} 箱` : ''}`, value: this.shipFee>0?`$${this.shipFee}`:'免運'});
       return lines;
     },
   },
@@ -656,7 +674,12 @@ createApp({
     weekLeft(week){ return this.weeklyCap - (this.capUsed[week] || 0); },
     // 該日期所屬週的剩餘名額是否放得下目前購物車（購物車為空時，只要還有名額即可）
     weekOk(dateStr){ const left=this.weekLeft(weekOf(dateStr)); return this.cartPieces>0 ? left>=this.cartPieces : left>0; },
-    slotOk(s){ return !!s && this.weekOk(s.date); },
+    // 日期是否 ≥ 今天 + leadDays（下單後至少隔 leadDays 天才能取貨／出貨）
+    leadOk(dateStr){
+      const [y,m,d]=dateStr.split('-').map(Number), t=new Date(); t.setHours(0,0,0,0);
+      return new Date(y,m-1,d) - t >= C.leadDays*86400000 - 3600000;   // 預留 1 小時容錯（日光節約等）
+    },
+    slotOk(s){ return !!s && this.leadOk(s.date) && this.weekOk(s.date); },
     // 購物車或名額變動後，已選的日期／梯次若放不下就取消選取並提示
     recheckCapacity(){
       const r=this.recipient;
@@ -684,6 +707,7 @@ createApp({
         items: this.products.filter(p=>p.qty>0).map(p=>({id:p.id,name:p.name,price:this.unitPrice(p),qty:p.qty,pieces:p.pieces})),
         pieces: this.cartPieces,
         capWeek: this.orderWeek,
+        shipBoxes: this.shipBoxes,
         addons: this.addons.filter(a=>a.qty>0).map(a=>({id:a.id,name:a.name,price:a.price,qty:a.qty})),
         shipMethod: this.currentShip ? this.currentShip.name : '',
         shipMethodId: this.shipping,

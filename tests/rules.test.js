@@ -13,7 +13,7 @@ let env;
 const validOrder = () => ({
   festival: 'moon', name: '測試客人', phone: '0912345678',
   items: [{ id: 'A', name: '測試禮盒', price: 950, qty: 1, pieces: 9 }],
-  pieces: 9, capWeek: WEEK,
+  pieces: 9, capWeek: WEEK, shipBoxes: 1,
   total: 950, status: 'pending', createdAt: serverTimestamp(),
 });
 
@@ -83,6 +83,11 @@ test('欄位不合法的訂單會被擋下', async () => {
   await assertFails(placeOrder(anon(), { ...validOrder(), status: 'paid' }));
   await assertFails(placeOrder(anon(), { ...validOrder(), name: '' }));
   await assertFails(placeOrder(anon(), { ...validOrder(), createdAt: new Date('2020-01-01') }));
+});
+test('箱數必須是 0–100 的整數', async () => {
+  await assertFails(placeOrder(anon(), { ...validOrder(), shipBoxes: -1 }));
+  await assertFails(placeOrder(anon(), { ...validOrder(), shipBoxes: 1.5 }));
+  await assertFails(placeOrder(anon(), { ...validOrder(), shipBoxes: '2' }));
 });
 test('festival 缺漏或不在允許清單的訂單會被擋下', async () => {
   const noFest = validOrder(); delete noFest.festival;
