@@ -2,11 +2,11 @@
 // 換檔期只改這個檔案與 img/<節慶代碼>/，HTML 不需要改（見 CLAUDE.md 第 4 節）
 // 文字中要加粗的片段寫成 { b:'…' }；日期時間一律寫明 +08:00 時區
 window.CATALOG = {
-  festival: 'moon',            // 節慶代碼：general / moon / spring / dragonboat
-  festivalName: '中秋',
-  year: 2026,
-  icon: '🌕',                  // 暫停公告頁的大圖示
-  emoji: '🥮',                 // 暫停公告頁文字結尾的小圖示
+  festival: 'spring',          // 節慶代碼：general / moon / spring / dragonboat
+  festivalName: '春節',
+  year: 2027,
+  icon: '🧧',                  // 暫停公告頁的大圖示
+  emoji: '🏮',                 // 頁面裝飾、後台 logo、暫停公告頁文字結尾的小圖示
 
   payDeadlineHours: 48,        // 付款期限：送出訂單後幾小時內要完成付款（確認視窗倒數）
   leadDays: 7,                 // 下單日 + 幾天（含）之後的取貨日／出貨梯次才能選
@@ -14,12 +14,12 @@ window.CATALOG = {
 
   // ── 訂購頁頂部 ──
   subtitle: '可麗露預購 · 線上訂購單',
-  orderPeriodText: '2026/07/30 – 售完為止',
-  shipPeriodText: '2026/08/29 – 09/28',
+  orderPeriodText: '2026/12/01 – 售完為止',
+  shipPeriodText: '2027/01/02 – 02/10',
 
   // ── 注意事項（下單前請詳閱）──
   notices: [
-    '中秋禮盒為套組固定搭配販售，恕無法更換其他口味。',
+    '春節禮盒為套組固定搭配販售，恕無法更換其他口味。',
     '鐵盒款式以實際出貨為主，若遇廠商缺貨將更換為其他顏色。',
     ['因節慶期間出貨量大，訂單成立後', { b:'恕無法更改取貨／出貨日期，請確認後再下單' }],
     ['本產品含 ', { b:'麩質、牛奶、蛋及其製品' }, '，不適合對其過敏體質者食用。'],
@@ -32,49 +32,58 @@ window.CATALOG = {
   ],
 
   // ── 商品 ──
-  productHint: '中秋禮盒為套組固定搭配販售，恕無法更換其他口味。禮盒皆附保冰劑、精美包布、氣質流蘇。',
-  // id 必須跨檔期唯一（新檔期加節慶前綴，例如 spring-A）；中秋 2026 沿用 A–D
+  productHint: '春節禮盒為套組固定搭配販售，恕無法更換其他口味。禮盒皆附保冰劑、精美包布、氣質流蘇。',
+  // id 必須跨檔期唯一（加節慶前綴，例如 spring-A）；中秋 2026 的舊訂單使用 A–D
   // short：後台上下架與備貨顯示用的短名稱；pieces：每盒可麗露顆數（計算每週出貨上限用）
   products: [
-    { id:'A', name:'9入可麗露禮盒 · A款', short:'9入禮盒 A款', pieces:9, price:950, early:880, img:'img/A.jpg',
+    { id:'spring-A', name:'9入可麗露禮盒 · A款', short:'9入禮盒 A款', pieces:9, price:1060, early:990, img:'img/spring/A.jpg',
       contents:['鹹蛋黃肉鬆露露 1入','香草露露 1入','莓賣憨吉 1入','憂鬱星期一 1入','提拉露露 1入','玫瑰桃桃 1入','焦糖朵朵 1入','檸檬露露 1入','18歲的夏天 1入'] },
-    { id:'B', name:'9入可麗露禮盒 · B款', short:'9入禮盒 B款', pieces:9, price:950, early:880, img:'img/B.jpg',
+    { id:'spring-B', name:'9入可麗露禮盒 · B款', short:'9入禮盒 B款', pieces:9, price:1060, early:990, img:'img/spring/B.jpg',
       contents:['鹹蛋黃肉鬆露露 2入','提拉露露 2入','焦糖朵朵 2入','檸檬露露 2入','香草露露 1入'] },
-    { id:'C', name:'4入可麗露禮盒 · C款', short:'4入禮盒 C款', pieces:4, price:520, early:470, img:'img/C.jpg',
+    { id:'spring-C', name:'4入可麗露禮盒 · C款', short:'4入禮盒 C款', pieces:4, price:650, early:590, img:'img/spring/C.jpg',
       contents:['鹹蛋黃肉鬆露露 1入','提拉露露 1入','焦糖朵朵 1入','檸檬露露 1入'] },
-    { id:'D', name:'4入可麗露禮盒 · D款', short:'4入禮盒 D款', pieces:4, price:520, early:470, img:'img/D.jpg',
+    { id:'spring-D', name:'4入可麗露禮盒 · D款', short:'4入禮盒 D款', pieces:4, price:650, early:590, img:'img/spring/D.jpg',
       contents:['鹹蛋黃肉鬆露露 2入','香草露露 2入'] },
   ],
   addons: [
     { id:'cool', name:'保冷提袋', price:49, sub:'保冷提袋至多裝 2 盒禮盒' },
-    { id:'paper', name:'紙提袋（鵝黃色）', price:20, sub:'2026 中秋禮盒為手提包布款，不附提袋，如有提袋需求可自行加購' },
+    { id:'paper', name:'紙提袋（鵝黃色）', price:20, sub:'2027 春節禮盒為手提包布款，不附提袋，如有提袋需求可自行加購' },
   ],
 
   // ── 早鳥：start ≤ 現在 < end 時使用 early 價格；label 是顯示用文字 ──
   earlyBird: {
-    start: '2026-07-29T00:00:00+08:00',   // 優惠價實際 07/29 開始（顯示仍為 07/30）
-    end:   '2026-08-18T00:00:00+08:00',   // 優惠價至 08/17 全天
-    label: '7/30–8/17',
+    start: '2026-12-01T00:00:00+08:00',
+    end:   '2026-12-22T00:00:00+08:00',   // 優惠價至 12/21 全天
+    label: '12/1–12/21',
   },
+
 
   // ── 取貨方式：fee 每箱運費；boxes 箱數公式（可省略＝固定 1 箱），參數 n9／n4 為 9 入／4 入盒數；
   //    freeOver 商品金額滿額免運門檻；freeShipName 免運提示用的名稱 ──
   shippings: [
     { id:'store', name:'到店取貨', fee:0, mapUrl:'https://maps.app.goo.gl/9GxiiFAZ2UwGg7sA6', detail:'' },
-    { id:'711', name:'7-11 冷凍店到店 (運費 $120)', fee:120, warn:'固定每週一、二寄出，恕無法指定到貨日期',
+    { id:'711', name:'7-11 冷凍店到店（每箱 $120）', fee:120,
+      boxes: ({n9,n4}) => Math.ceil((Math.ceil(n9/2) + Math.ceil(n4/4)) / 2),
+      warn:'固定每週一、二寄出，恕無法指定到貨日期',
       notes:['超商運送時程約 3-4 天，遇節日超商及黑貓物流量大無法保證到貨日期','可寄離島，運送時程會比本島多 1–2 天'] },
-    { id:'cat', name:'黑貓冷凍宅配（運費 $180　滿 $5000 免運）', fee:180, freeOver:5000, freeShipName:'黑貓', warn:'固定每週一、二寄出，恕無法指定到貨日期',
+    { id:'cat', name:'黑貓冷凍宅配（每箱 $180　滿 $5000 免運）', fee:180, freeOver:5000,
+      boxes: ({n9,n4}) => Math.max(Math.ceil(n9/6), Math.ceil((n4 + 4*Math.ceil(n9/3)) / 16)),
+      freeShipName:'黑貓', warn:'固定每週一、二寄出，恕無法指定到貨日期',
       notes:['黑貓運送時程約 1-2 天，遇節日超商及黑貓物流量大無法保證到貨日期','限本島寄送，離島運費另計'] },
   ],
   // 超商／宅配的出貨梯次：label 顯示文字（也存進訂單）；date 出貨首日，用來判斷屬於哪一週（週四～週一）
   slots: [
-    { label:'出貨時間: 9/7(一)–9/8(二) 出貨', date:'2026-09-07' },
-    { label:'出貨時間: 9/21(一)–9/22(二) 出貨', date:'2026-09-21' },
+    { label:'出貨時間: 1/4(一)–1/5(二) 出貨', date:'2027-01-04' },
+    { label:'出貨時間: 1/11(一)–1/12(二) 出貨', date:'2027-01-11' },
+    { label:'出貨時間: 1/18(一)–1/19(二) 出貨', date:'2027-01-18' },
+    { label:'出貨時間: 1/25(一)–1/26(二) 出貨', date:'2027-01-25' },
+    { label:'出貨時間: 2/1(一) 出貨（最後出貨日）', date:'2027-02-01' },
   ],
 
+
   // ── 到店取貨：可選日期範圍（含頭尾）、公休星期（0=日 … 6=六）、店取說明（每個元素一行）──
-  pickupRange: { start:'2026-08-29', end:'2026-09-28', closedWeekdays:[2,3] },
-  pickupNote: ['取貨時間：2026/08/29(六)~2026/09/28(一)', '一、四、五：12:30-19:30', '六、日：12:00-19:30', '（二、三公休日不開放取貨）'],
+  pickupRange: { start:'2027-01-02', end:'2027-02-10', closedWeekdays:[2,3] },
+  pickupNote: ['取貨時間：2027/01/02(六)~2027/02/10(三)', '一、四、五：12:30-19:30', '六、日：12:00-19:30', '（二、三公休日不開放取貨）'],
 
   // ── 同意條款（送出前全部必須勾選）──
   agreements: [
