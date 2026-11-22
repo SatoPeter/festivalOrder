@@ -8,6 +8,8 @@ window.CATALOG = {
   icon: '🌕',                  // 暫停公告頁的大圖示
   emoji: '🥮',                 // 暫停公告頁文字結尾的小圖示
 
+  payDeadlineHours: 48,        // 付款期限：送出訂單後幾小時內要完成付款（確認視窗倒數）
+
   // ── 訂購頁頂部 ──
   subtitle: '可麗露預購 · 線上訂購單',
   orderPeriodText: '2026/07/30 – 售完為止',

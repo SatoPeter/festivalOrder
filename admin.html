@@ -588,7 +588,7 @@ createApp({
     isStale(o){
       if(o.status==='paid' || !o.createdAt) return false;
       const d = o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt);
-      return (Date.now() - d.getTime()) > 7*24*60*60*1000;
+      return (Date.now() - d.getTime()) > C.payDeadlineHours*60*60*1000;   // 超過付款期限仍未付款 → 反灰
     },
     setPaid(status, method){
       if(!this.confirmOrder) return;

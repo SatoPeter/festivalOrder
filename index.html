@@ -144,6 +144,13 @@
   .modal-h{background:linear-gradient(135deg,#b8814e,#8a5a2f);color:#fff;padding:20px;border-radius:18px 18px 0 0;text-align:center}
   .modal-h .ok-ic{font-size:38px}
   .modal-b{padding:18px 20px}
+  .countdown{border:2px solid var(--warn);border-radius:14px;padding:12px 14px;text-align:center;background:#fff6f4}
+  .countdown .cd-l{font-size:13px;font-weight:700;color:var(--warn)}
+  .countdown .cd-t{font-size:30px;font-weight:800;color:var(--warn);letter-spacing:1px;font-variant-numeric:tabular-nums;margin:2px 0}
+  .countdown .cd-t small{font-size:13px;font-weight:700;margin:0 2px 0 1px}
+  .countdown .cd-d{font-size:12.5px;color:#8a6a3f}
+  .countdown.over{background:#f4f4f4;border-color:#bbb}
+  .countdown.over .cd-t,.countdown.over .cd-l{color:#777}
   .sum-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eee;font-size:14px}
   .sum-line.tot{border-bottom:0;font-weight:800;font-size:17px;color:var(--brand-dark);padding-top:12px}
   .sum-block{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fdfbf7}
@@ -175,7 +182,7 @@
   </div>
 
   <div class="notice">
-    ※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們；為方便訂單彙整，{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知！
+    ※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單後 {{ C.payDeadlineHours }} 小時內』</b> 完成付款後私訊我們；為方便訂單彙整，{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知！
     <div class="sched">
       <div class="s"><b>預購期間</b>{{ C.orderPeriodText }}</div>
       <div class="s"><b>出貨區間</b>{{ C.shipPeriodText }}</div>
@@ -389,9 +396,22 @@
         <div style="font-size:17px;font-weight:700;margin-top:6px;line-height:1.5">{{ buyer.name }} 您好，訂單已建立，感謝訂購！</div>
       </div>
       <div class="modal-b">
+        <!-- 0. 付款期限倒數（從訂單送出起算） -->
+        <div class="countdown" :class="{over: payLeft<=0}" v-if="payDeadline">
+          <template v-if="payLeft>0">
+            <div class="cd-l">⏰ 付款期限倒數</div>
+            <div class="cd-t">{{ payParts.h }}<small>時</small>{{ payParts.m }}<small>分</small>{{ payParts.s }}<small>秒</small></div>
+          </template>
+          <template v-else>
+            <div class="cd-l">⏰ 付款期限</div>
+            <div class="cd-t">已超過付款期限</div>
+          </template>
+          <div class="cd-d">請於 <b>{{ payDeadlineText }}</b> 前完成付款並私訊官方 LINE</div>
+        </div>
+
         <!-- 1. 加 LINE 與付款說明 -->
-        <div class="done-text" style="margin-top:0">
-          <p>※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單日期 +1 日內』</b> 完成付款後私訊我們。{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。</p>
+        <div class="done-text" :style="payDeadline ? '' : 'margin-top:0'">
+          <p>※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單後 {{ C.payDeadlineHours }} 小時內』</b> 完成付款後私訊我們。{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。</p>
           <p>付款完成後，請於官方 LINE 提供以下資訊供核對：<br>1. 姓名　2. 手機　3. 訂購金額　4. 匯款帳號末 5 碼（LINE Pay 請提供收據）。</p>
           <p class="warn-red">如未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知。</p>
           <p>節慶訊息回覆量大，闆闆收到後會盡快回覆，再麻煩您耐心等候，非常感謝 🙏</p>
@@ -459,7 +479,7 @@ createApp({
       shipping:'',
       slots: C.slots,
       agreements: C.agreements.map(text=>({ checked:false, text })),
-      remotePaused:false, submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
+      remotePaused:false, payDeadline:0, now:Date.now(), submitted:false, saving:false, errorMsg:'', orderId:'', lightbox:'', payErr:false,
     };
   },
   computed:{
@@ -487,6 +507,15 @@ createApp({
         d.setDate(d.getDate()+1);
       }
       return out;
+    },
+    payLeft(){ return this.payDeadline - this.now; },        // 剩餘毫秒
+    payParts(){
+      const t=Math.max(0, Math.floor(this.payLeft/1000)), pad=n=>String(n).padStart(2,'0');
+      return { h: pad(Math.floor(t/3600)), m: pad(Math.floor(t%3600/60)), s: pad(t%60) };
+    },
+    payDeadlineText(){
+      const d=new Date(this.payDeadline), pad=n=>String(n).padStart(2,'0'), wd='日一二三四五六';
+      return `${d.getMonth()+1}/${d.getDate()}（${wd[d.getDay()]}）${pad(d.getHours())}:${pad(d.getMinutes())}`;
     },
     itemTotal(){
       const p = this.products.reduce((s,x)=>s + this.unitPrice(x)*x.qty, 0);
@@ -598,20 +627,29 @@ createApp({
     async submit(){
       if(!this.canSubmit || this.saving) return;
       this.errorMsg='';
-      if(!FB_READY || IS_LOCAL){ this.submitted=true; return; }  // 本機測試不寫入正式資料庫
+      if(!FB_READY || IS_LOCAL){ this.startCountdown(); this.submitted=true; return; }  // 本機測試不寫入正式資料庫
       this.saving=true;
       try{
         const order = this.buildOrder();
         order.createdAt = firebase.firestore.FieldValue.serverTimestamp();
         const ref = await firebase.firestore().collection('orders').add(order);
         this.orderId = ref.id;
+        this.startCountdown();
         this.submitted = true;
       }catch(e){
         console.error(e);
         this.errorMsg = '送出失敗，請檢查網路後再試，或直接私訊官方 LINE 訂購。';
       }finally{ this.saving=false; }
     },
+    // 付款期限 = 送出當下 + payDeadlineHours；每秒更新畫面
+    startCountdown(){
+      this.now = Date.now();
+      this.payDeadline = this.now + C.payDeadlineHours*3600*1000;
+      clearInterval(this._tick);
+      this._tick = setInterval(()=>{ this.now = Date.now(); }, 1000);
+    },
     reset(){
+      clearInterval(this._tick); this.payDeadline=0;
       this.submitted=false;
       this.buyer={name:'',phone:'',line:''};
       this.recipient={name:'',phone:'',address:'',store:'',store2:'',storeCode:'',storeCode2:'',storeDate:'',slot:''};
