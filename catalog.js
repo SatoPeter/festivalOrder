@@ -14,7 +14,11 @@ window.CATALOG = {
 
   // ── 訂購頁頂部 ──
   subtitle: '可麗露預購 · 線上訂購單',
-  orderPeriodText: '2026/12/01 – 售完為止',
+  // 頂部第一格：早鳥期間結束前顯示 early，結束後（earlyBird.end 起）顯示 normal
+  orderPeriod: {
+    early:  { label:'預購優惠期間', text:'即日起 – 2026/12/21' },
+    normal: { label:'預購期間',     text:'2026/12/22 – 售完為止' },
+  },
   shipPeriodText: '2027/01/02 – 02/10',
 
   // ── 注意事項（下單前請詳閱）──
@@ -47,7 +51,7 @@ window.CATALOG = {
   ],
   addons: [
     { id:'cool', name:'保冷提袋', price:49, sub:'保冷提袋至多裝 2 盒禮盒' },
-    { id:'paper', name:'紙提袋（鵝黃色）', price:20, sub:'2027 春節禮盒為手提包布款，不附提袋，如有提袋需求可自行加購' },
+    { id:'paper', name:'紙提袋（牛皮）', price:20, sub:'2027 春節禮盒為手提包布款，不附提袋，如有提袋需求可自行加購' },
   ],
 
   // ── 早鳥：start ≤ 現在 < end 時使用 early 價格；label 是顯示用文字 ──
@@ -65,7 +69,8 @@ window.CATALOG = {
     { id:'711', name:'7-11 冷凍店到店（每箱 $120）', fee:120,
       boxes: ({n9,n4}) => Math.ceil((Math.ceil(n9/2) + Math.ceil(n4/4)) / 2),
       warn:'固定每週一、二寄出，恕無法指定到貨日期',
-      notes:['超商運送時程約 3-4 天，遇節日超商及黑貓物流量大無法保證到貨日期','可寄離島，運送時程會比本島多 1–2 天'] },
+      notes:['超商運送時程約 3-4 天，遇節日超商及黑貓物流量大無法保證到貨日期','可寄離島，運送時程會比本島多 1–2 天',
+             '因超商寄送有包裹尺寸限制，若訂購的禮盒數量超過單箱可裝載的上限，將會依實際所需箱數計算運費'] },
     { id:'cat', name:'黑貓冷凍宅配（每箱 $180　滿 $5000 免運）', fee:180, freeOver:5000,
       boxes: ({n9,n4}) => Math.max(Math.ceil(n9/6), Math.ceil((n4 + 4*Math.ceil(n9/3)) / 16)),
       freeShipName:'黑貓', warn:'固定每週一、二寄出，恕無法指定到貨日期',

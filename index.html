@@ -137,6 +137,7 @@
   .btn:disabled{background:#cdbfae;cursor:not-allowed;box-shadow:none;opacity:.75}
   .miss{font-size:12px;color:var(--warn);margin-top:8px;text-align:right}
   .ship-hint{font-size:12px;color:var(--ok);margin-top:4px}
+  .fee-line{font-size:12px;color:var(--ink-soft);margin-top:4px}
   .rr-warn{color:var(--warn);font-weight:700;font-size:13px}
   .rr-note{color:var(--ink-soft);font-size:12px;margin-top:2px}
   .rr-lines{color:var(--ink-soft);font-size:12px;white-space:pre-line;margin-top:2px}
@@ -192,7 +193,7 @@
   <div class="notice">
     ※ 填單後請加入官方 LINE（<a class="line-link" href="https://lin.ee/shOkQso" target="_blank" rel="noopener">@jiuhohouse</a>），並於 <b>『填單後 {{ C.payDeadlineHours }} 小時內』</b> 完成付款後私訊我們；為方便訂單彙整，{{ C.festivalName }}禮盒訂單統一透過 LINE 回覆。未於指定時間內私訊並完成付款，視為放棄預購，將不另行通知！
     <div class="sched">
-      <div class="s"><b>預購期間</b>{{ C.orderPeriodText }}</div>
+      <div class="s"><b>{{ orderPeriod.label }}</b>{{ orderPeriod.text }}</div>
       <div class="s"><b>出貨區間</b>{{ C.shipPeriodText }}</div>
     </div>
   </div>
@@ -395,6 +396,7 @@
         <div class="bar-total">應付金額（含運費）<br><b>${{ grandTotal }}</b></div>
         <button class="btn" :disabled="!canSubmit || saving" @click="openReview">確認送出訂單</button>
       </div>
+      <div class="fee-line" v-if="feeLine">{{ feeLine }}</div>
       <div class="ship-hint" v-if="freeShipHint">🎉 {{ freeShipHint }}</div>
       <div class="miss" v-if="!canSubmit">尚缺：{{ missingText }}</div>
       <div class="miss" v-if="errorMsg">{{ errorMsg }}</div>
@@ -460,7 +462,7 @@
             <div class="cd-l">⏰ 付款期限</div>
             <div class="cd-t">已超過付款期限</div>
           </template>
-          <div class="cd-d">請於 <b>{{ payDeadlineText }}</b> 前完成付款並私訊官方 LINE</div>
+          <div class="cd-d">請於 <b>{{ payDeadlineText }}</b> 前完成付款並私訊官方 LINE，往下滑截圖『付款資訊』</div>
         </div>
 
         <!-- 1. 加 LINE 與付款說明 -->
@@ -480,7 +482,8 @@
         </div>
 
         <!-- 3. 付款資訊 -->
-        <div class="pay">
+        <div class="sum-title" style="margin-top:16px">付款資訊</div>
+        <div class="pay" style="margin-top:6px">
           <img src="img/qrcode.jpg" v-show="!payErr" @error="payErr=true" alt="付款資訊（匯款帳號與 LINE Pay QR）">
           <div class="paybox" v-show="payErr">
             <div class="t">— 匯款資訊 —</div>
@@ -548,6 +551,7 @@ createApp({
       return now >= new Date(C.earlyBird.start).getTime() && now < new Date(C.earlyBird.end).getTime();
     },
     earlyEnded(){ return Date.now() >= new Date(C.earlyBird.end).getTime(); },
+    orderPeriod(){ return this.earlyEnded ? C.orderPeriod.normal : C.orderPeriod.early; },   // 頂部預購期間文字依日期切換
     pickupDates(){
       const out=[], pad=n=>String(n).padStart(2,'0'), wd=['日','一','二','三','四','五','六'];
       const today=new Date(); today.setHours(0,0,0,0);
@@ -615,6 +619,16 @@ createApp({
       return (s.fee || 0) * this.shipBoxes;                     // 運費 = 箱數 × 每箱運費
     },
     grandTotal(){ return this.itemTotal + this.shipFee; },
+    // 應付金額下方的明細：商品金額 ＋ 運費（箱數 × 每箱運費）
+    feeLine(){
+      const s=this.currentShip;
+      if(!s || this.totalQty===0) return '';
+      const item=`商品 $${this.itemTotal}`;
+      if(s.id==='store') return `${item}（到店取貨免運費）`;
+      const n=this.shipBoxes;
+      if(this.shipFee===0) return `${item} ＋ 運費 ${n} 箱（滿 $${s.freeOver} 免運）`;
+      return `${item} ＋ 運費 ${n} 箱 × $${s.fee} ＝ $${this.shipFee}`;
+    },
     freeShipHint(){
       const s=this.currentShip, sub=this.itemTotal;
       if(s && s.freeOver && sub>0 && sub<s.freeOver) return `再買 $${s.freeOver-sub} 即可${s.freeShipName}免運`;
