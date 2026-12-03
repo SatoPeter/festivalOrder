@@ -137,7 +137,8 @@
   .btn:disabled{background:#cdbfae;cursor:not-allowed;box-shadow:none;opacity:.75}
   .miss{font-size:12px;color:var(--warn);margin-top:8px;text-align:right}
   .ship-hint{font-size:12px;color:var(--ok);margin-top:4px}
-  .fee-line{font-size:12px;color:var(--ink-soft);margin-top:4px}
+  .fee-line{font-size:12px;color:var(--ink-soft);margin:2px 0}
+  .bar-total b{display:block}
   .rr-warn{color:var(--warn);font-weight:700;font-size:13px}
   .rr-note{color:var(--ink-soft);font-size:12px;margin-top:2px}
   .rr-lines{color:var(--ink-soft);font-size:12px;white-space:pre-line;margin-top:2px}
@@ -393,10 +394,9 @@
   <div class="bar">
     <div class="bar-in">
       <div class="bar-row">
-        <div class="bar-total">應付金額（含運費）<br><b>${{ grandTotal }}</b></div>
+        <div class="bar-total">應付金額（含運費）<div class="fee-line" v-if="feeLine">{{ feeLine }}</div><b>${{ grandTotal }}</b></div>
         <button class="btn" :disabled="!canSubmit || saving" @click="openReview">確認送出訂單</button>
       </div>
-      <div class="fee-line" v-if="feeLine">{{ feeLine }}</div>
       <div class="ship-hint" v-if="freeShipHint">🎉 {{ freeShipHint }}</div>
       <div class="miss" v-if="!canSubmit">尚缺：{{ missingText }}</div>
       <div class="miss" v-if="errorMsg">{{ errorMsg }}</div>
@@ -619,7 +619,7 @@ createApp({
       return (s.fee || 0) * this.shipBoxes;                     // 運費 = 箱數 × 每箱運費
     },
     grandTotal(){ return this.itemTotal + this.shipFee; },
-    // 應付金額下方的明細：商品金額 ＋ 運費（箱數 × 每箱運費）
+    // 應付金額的明細（顯示在金額上方）：商品金額 ＋ 運費（箱數 × 每箱運費）
     feeLine(){
       const s=this.currentShip;
       if(!s || this.totalQty===0) return '';
@@ -627,7 +627,7 @@ createApp({
       if(s.id==='store') return `${item}（到店取貨免運費）`;
       const n=this.shipBoxes;
       if(this.shipFee===0) return `${item} ＋ 運費 ${n} 箱（滿 $${s.freeOver} 免運）`;
-      return `${item} ＋ 運費 ${n} 箱 × $${s.fee} ＝ $${this.shipFee}`;
+      return `${item} ＋ 運費 ${n} 箱 × $${s.fee}`;
     },
     freeShipHint(){
       const s=this.currentShip, sub=this.itemTotal;

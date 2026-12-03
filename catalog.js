@@ -40,14 +40,14 @@ window.CATALOG = {
   // id 必須跨檔期唯一（加節慶前綴，例如 spring-A）；中秋 2026 的舊訂單使用 A–D
   // short：後台上下架與備貨顯示用的短名稱；pieces：每盒可麗露顆數（計算每週出貨上限用）
   products: [
-    { id:'spring-A', name:'9入可麗露禮盒 · A款', short:'9入禮盒 A款', pieces:9, price:1060, early:990, img:'img/spring/A.jpg',
-      contents:['鹹蛋黃肉鬆露露 1入','香草露露 1入','莓賣憨吉 1入','憂鬱星期一 1入','提拉露露 1入','玫瑰桃桃 1入','焦糖朵朵 1入','檸檬露露 1入','18歲的夏天 1入'] },
-    { id:'spring-B', name:'9入可麗露禮盒 · B款', short:'9入禮盒 B款', pieces:9, price:1060, early:990, img:'img/spring/B.jpg',
-      contents:['鹹蛋黃肉鬆露露 2入','提拉露露 2入','焦糖朵朵 2入','檸檬露露 2入','香草露露 1入'] },
-    { id:'spring-C', name:'4入可麗露禮盒 · C款', short:'4入禮盒 C款', pieces:4, price:650, early:590, img:'img/spring/C.jpg',
-      contents:['鹹蛋黃肉鬆露露 1入','提拉露露 1入','焦糖朵朵 1入','檸檬露露 1入'] },
-    { id:'spring-D', name:'4入可麗露禮盒 · D款', short:'4入禮盒 D款', pieces:4, price:650, early:590, img:'img/spring/D.jpg',
-      contents:['鹹蛋黃肉鬆露露 2入','香草露露 2入'] },
+    { id:'spring-A', name:'9入可麗露禮盒 · A款', short:'9入禮盒 A款', pieces:9, price:1060, early:990, img:'img/spring/2026/A.jpg',
+      contents:['草莓露露 1入','香草露露 1入','莓賣憨吉 1入','憂鬱星期一 1入','提拉露露 1入','玫瑰桃桃 1入','焦糖朵朵 1入','檸檬露露 1入','18歲的夏天 1入'] },
+    { id:'spring-B', name:'9入可麗露禮盒 · B款', short:'9入禮盒 B款', pieces:9, price:1060, early:990, img:'img/spring/2026/B.jpg',
+      contents:['草莓露露 2入','提拉露露 2入','焦糖朵朵 2入','檸檬露露 2入','香草露露 1入'] },
+    { id:'spring-C', name:'4入可麗露禮盒 · C款', short:'4入禮盒 C款', pieces:4, price:650, early:590, img:'img/spring/2026/C.jpg',
+      contents:['草莓露露 1入','提拉露露 1入','焦糖朵朵 1入','檸檬露露 1入'] },
+    { id:'spring-D', name:'4入可麗露禮盒 · D款', short:'4入禮盒 D款', pieces:4, price:650, early:590, img:'img/spring/2026/D.jpg',
+      contents:['草莓露露 2入','香草露露 2入'] },
   ],
   addons: [
     { id:'cool', name:'保冷提袋', price:49, sub:'保冷提袋至多裝 2 盒禮盒' },
