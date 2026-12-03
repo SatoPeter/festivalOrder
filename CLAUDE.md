@@ -322,6 +322,7 @@ Authentication ──── 管理員 Email/密碼登入
 | 合併到 `main` | 1. 再跑一次規則測試<br>2. 部署 Hosting + Firestore rules 到正式專案 |
 
 - 部署憑證存在 GitHub Secrets（測試、正式各一組），權限只給 Hosting 與 Rules 部署所需角色。
+- 春節裝箱運費測試放在 `tests/shipping.test.js`：以手算範例與規格公式比對 `catalog.js` 的 7-11／黑貓箱數公式、每箱運費與免運門檻（catalog 不是春節時自動略過；修改運費公式或換檔期時一併更新）。
 - 規則測試放在 `tests/rules.test.js`，使用 `@firebase/rules-unit-testing`，至少涵蓋：
   - 匿名使用者可建立合法訂單（含 `festival`）
   - `festival` 缺漏或不在允許清單 → 建立失敗

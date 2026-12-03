@@ -434,7 +434,7 @@
           </template>
           <div class="rv-row" v-if="shipping==='cat'"><span class="k">地址</span><span class="v">{{ recipient.address }}</span></div>
         </div>
-        <div class="rv-warn">訂單成立後恕無法更改取貨／出貨日期，請確認以上資料無誤再按「確認下單」。</div>
+        <div class="rv-warn">訂單成立後恕無法更改訂單內容與出貨日期，請確認以上資料無誤再按「確認下單」。</div>
         <div class="miss" v-if="errorMsg" style="margin-top:10px">{{ errorMsg }}</div>
       </div>
       <div class="modal-f">
@@ -473,17 +473,17 @@
           <p>節慶訊息回覆量大，闆闆收到後會盡快回覆，再麻煩您耐心等候，非常感謝 🙏</p>
         </div>
 
-        <!-- 2. 訂單內容與金額 -->
-        <div class="sum-block">
+        <!-- 2. 付款資訊：訂單內容與金額、付款方式 -->
+        <div class="sum-title" style="margin-top:16px">付款資訊</div>
+        <div class="sum-block" style="margin-top:6px">
           <div class="sum-title">訂單內容</div>
           <div class="sum-line" v-for="l in orderLines" :key="l.label"><span>{{ l.label }}</span><span>{{ l.value }}</span></div>
           <div class="sum-line tot"><span>應付總金額</span><span>${{ grandTotal }}</span></div>
           <p class="pay-note">請依照上方金額進行付款，付款方式如下圖（請截圖保存）</p>
         </div>
 
-        <!-- 3. 付款資訊 -->
-        <div class="sum-title" style="margin-top:16px">付款資訊</div>
-        <div class="pay" style="margin-top:6px">
+        <!-- 3. 付款方式（匯款帳號、LINE Pay） -->
+        <div class="pay">
           <img src="img/qrcode.jpg" v-show="!payErr" @error="payErr=true" alt="付款資訊（匯款帳號與 LINE Pay QR）">
           <div class="paybox" v-show="payErr">
             <div class="t">— 匯款資訊 —</div>
