@@ -16,7 +16,7 @@ window.CATALOG = {
   subtitle: '可麗露預購 · 線上訂購單',
   // 頂部第一格：早鳥期間結束前顯示 early，結束後（earlyBird.end 起）顯示 normal
   orderPeriod: {
-    early:  { label:'預購優惠期間', text:'2026/12/09 – 2026/12/21' },
+    early:  { label:'預購優惠期間', text:'即日起 – 2026/12/21' },   // 12/09 開放接單，即日起＝12/09
     normal: { label:'預購期間',     text:'2026/12/22 – 售完為止' },
   },
   shipPeriodText: '2027/01/02 – 02/10',
@@ -58,7 +58,7 @@ window.CATALOG = {
   earlyBird: {
     start: '2026-12-09T00:00:00+08:00',
     end:   '2026-12-22T00:00:00+08:00',   // 優惠價至 12/21 全天
-    label: '12/9–12/21',
+    label: '12/09–12/21',
   },
 
 
