@@ -560,7 +560,7 @@ createApp({
       const d=ymd(C.pickupRange.start), end=ymd(C.pickupRange.end);
       while(d<=end){
         const w=d.getDay();
-        if(!C.pickupRange.closedWeekdays.includes(w)){            // 過濾公休日
+        if(!this.isClosedDay(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)){   // 過濾公休日（含例外開放／不開放日期）
           const diff=Math.round((d-today)/DAY);                  // 與今天相差幾天（負數=過去）
           out.push({
             value:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
@@ -655,7 +655,7 @@ createApp({
       else if(!this.shipValid){
         if(this.shipping==='store'){
           if(!r.storeDate) m.push('取貨日期');
-          else if(this.isClosedDay(r.storeDate)) m.push(`取貨日期（避開公休${C.pickupRange.closedWeekdays.map(w=>'日一二三四五六'[w]).join('、')}）`);
+          else if(this.isClosedDay(r.storeDate)) m.push('取貨日期（該日不開放取貨）');
           if(!r.name) m.push('取貨人姓名');
           if(!r.phone) m.push('取貨人手機'); else if(!this.isPhone(r.phone)) m.push('取貨人手機格式有誤');
         }
@@ -701,7 +701,14 @@ createApp({
       if(this.shipping!=='store' && r.slot && !this.slotOk(this.currentSlot)){ r.slot=''; this.capNotice='您選的出貨時間本週已達出貨上限，已取消選取，請改選其他時間。'; }
     },
     unitPrice(p){ return this.isEarlyBird ? p.early : p.price; },
-    isClosedDay(dateStr){ if(!dateStr) return false; const wd=new Date(dateStr+'T00:00:00').getDay(); return C.pickupRange.closedWeekdays.includes(wd); },
+    // 是否不開放取貨：closedDates 一律不開放；openDates 一律開放；其餘看公休星期
+    isClosedDay(dateStr){
+      if(!dateStr) return false;
+      const r=C.pickupRange;
+      if((r.closedDates||[]).includes(dateStr)) return true;
+      if((r.openDates||[]).includes(dateStr)) return false;
+      return r.closedWeekdays.includes(new Date(dateStr+'T00:00:00').getDay());
+    },
     isPhone(v){ return /^09\d{8}$/.test(String(v||'').replace(/\D/g,'')); },
     inc(p){ if(this.isOn(p.id) && p.qty < this.MAX) p.qty++; },
     dec(p){ if(p.qty>0) p.qty--; },
