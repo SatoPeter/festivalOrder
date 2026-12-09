@@ -86,9 +86,9 @@ test('黑貓箱數：手算範例', opts, () => {
   }
 });
 
-test('箱數公式：9 入、4 入各 0–30 盒的所有組合都與規格一致', opts, () => {
-  for (let n9 = 0; n9 <= 30; n9++) {
-    for (let n4 = 0; n4 <= 30; n4++) {
+test('箱數公式：9 入、4 入各 0–50 盒的所有組合都與規格一致', opts, () => {
+  for (let n9 = 0; n9 <= 50; n9++) {
+    for (let n4 = 0; n4 <= 50; n4++) {
       assert.strictEqual(ship('711').boxes({ n9, n4 }), spec711(n9, n4), `7-11 9入 ${n9}、4入 ${n4}`);
       assert.strictEqual(ship('cat').boxes({ n9, n4 }), specCat(n9, n4), `黑貓 9入 ${n9}、4入 ${n4}`);
     }
@@ -98,8 +98,8 @@ test('箱數公式：9 入、4 入各 0–30 盒的所有組合都與規格一�
 test('箱數公式：有買禮盒至少 1 箱；盒數增加時箱數不會變少', opts, () => {
   for (const id of ['711', 'cat']) {
     const b = ship(id).boxes;
-    for (let n9 = 0; n9 <= 30; n9++) {
-      for (let n4 = 0; n4 <= 30; n4++) {
+    for (let n9 = 0; n9 <= 50; n9++) {
+      for (let n4 = 0; n4 <= 50; n4++) {
         if (n9 + n4 > 0) assert.ok(b({ n9, n4 }) >= 1, `${id} 9入 ${n9}、4入 ${n4} 應至少 1 箱`);
         assert.ok(b({ n9: n9 + 1, n4 }) >= b({ n9, n4 }), `${id} 多 1 盒 9 入箱數變少（9入 ${n9}、4入 ${n4}）`);
         assert.ok(b({ n9, n4: n4 + 1 }) >= b({ n9, n4 }), `${id} 多 1 盒 4 入箱數變少（9入 ${n9}、4入 ${n4}）`);

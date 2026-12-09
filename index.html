@@ -255,7 +255,7 @@
             <span class="val">{{ p.qty }}</span>
             <button @click="inc(p)" :disabled="p.qty>=MAX">＋</button>
           </div>
-          <span class="limit" v-if="p.qty>=MAX">已達上限 {{ MAX }} 盒</span>
+          <span class="limit" v-if="p.qty>=MAX">已達上限 {{ MAX }} 盒，更多數量請私訊官方 LINE</span>
         </div>
         <div class="off-text" v-else>暫停販售</div>
       </div>

@@ -135,7 +135,7 @@ Authentication ──── 管理員 Email/密碼登入
 | `phone` | string（1–30） | 客人 | 訂購人電話 |
 | `line` | string | 客人 | LINE ID（選填） |
 | `earlyBird` | bool | 客人 | 是否早鳥價 |
-| `items` | list<{id,name,price,qty,pieces}> | 客人 | 禮盒品項，1–8 項；`pieces` 為每盒顆數（中秋舊訂單沒有） |
+| `items` | list<{id,name,price,qty,pieces}> | 客人 | 禮盒品項，1–8 項；每項 `qty` 1–50（規則安全上限，訂購頁實際上限為 `catalog.js` 的 `maxQty`，目前 25）；`pieces` 為每盒顆數（中秋舊訂單沒有） |
 | `pieces` | int | 客人 | 可麗露總顆數 = Σ 盒數 × 每盒顆數（不分口味），規則會驗算（中秋舊訂單沒有） |
 | `capWeek` | string（`YYYY-MM-DD`） | 客人 | 佔用哪一週的出貨名額，值為該週週四的日期；到店看取貨日、超商／宅配看出貨梯次首日（中秋舊訂單沒有） |
 | `capReleased` | bool | 管理員（後台自動） | 逾期未付款、名額已釋放；逾期後才付款時改回 `false` 並補回名額 |

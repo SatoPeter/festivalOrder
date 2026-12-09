@@ -48,9 +48,10 @@ service cloud.firestore {
       return itemPieces(items, 0) + itemPieces(items, 1) + itemPieces(items, 2) + itemPieces(items, 3)
            + itemPieces(items, 4) + itemPieces(items, 5) + itemPieces(items, 6) + itemPieces(items, 7);
     }
+    // 每項盒數上限 50 是安全上限，用來擋明顯不合理的數字；實際可訂上限由 catalog.js 的 maxQty 控制（需 ≤ 50）
     function validItem(items, i) {
       return items.size() <= i
-          || (items[i].qty is int && items[i].qty > 0 && items[i].qty <= 15
+          || (items[i].qty is int && items[i].qty > 0 && items[i].qty <= 50
               && items[i].pieces is int && items[i].pieces > 0 && items[i].pieces <= 20);
     }
 

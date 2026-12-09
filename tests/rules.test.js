@@ -84,6 +84,13 @@ test('欄位不合法的訂單會被擋下', async () => {
   await assertFails(placeOrder(anon(), { ...validOrder(), name: '' }));
   await assertFails(placeOrder(anon(), { ...validOrder(), createdAt: new Date('2020-01-01') }));
 });
+test('每項盒數必須是 1–50 的整數（安全上限）', async () => {
+  const item = (qty) => ({ ...validOrder(), items: [{ id: 'A', name: '9入', price: 950, qty, pieces: 9 }], pieces: qty * 9 });
+  await assertSucceeds(placeOrder(anon(), item(25)));                 // 目前訂購頁上限
+  await assertSucceeds(placeOrder(anon(), item(50), { used: 225 }));  // 規則上限
+  await assertFails(placeOrder(anon(), item(51), { used: 675 }));
+  await assertFails(placeOrder(anon(), item(0)));
+});
 test('箱數必須是 0–100 的整數', async () => {
   await assertFails(placeOrder(anon(), { ...validOrder(), shipBoxes: -1 }));
   await assertFails(placeOrder(anon(), { ...validOrder(), shipBoxes: 1.5 }));
