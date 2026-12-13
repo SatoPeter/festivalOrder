@@ -139,6 +139,11 @@ Authentication ──── 管理員 Email/密碼登入
 | `pieces` | int | 客人 | 可麗露總顆數 = Σ 盒數 × 每盒顆數（不分口味），規則會驗算（中秋舊訂單沒有） |
 | `capWeek` | string（`YYYY-MM-DD`） | 客人 | 佔用哪一週的出貨名額，值為該週週四的日期；到店看取貨日、超商／宅配看出貨梯次首日（中秋舊訂單沒有） |
 | `capReleased` | bool | 管理員（後台自動） | 逾期未付款、名額已釋放；逾期後才付款時改回 `false` 並補回名額 |
+| `source` | `'admin'` | 管理員 | 代客下單建立的訂單（客人下單沒有此欄位） |
+| `shipFeeManual` | bool | 管理員 | 運費與箱數為手動填寫（例如分寄多個地址），不依公式計算 |
+| `shipNote` | string（≤ 2000） | 管理員 | 分批寄送說明：其他收件地址與盒數分配，只有後台看得到，會匯出到 CSV |
+| `editedAt` | timestamp | 管理員 | 最後一次在後台編輯的時間 |
+| `cancelledAt` | timestamp | 管理員 | 作廢時間 |
 | `addons` | list<{id,name,price,qty}> | 客人 | 加購品項 |
 | `shipMethod` / `shipMethodId` | string | 客人 | 取貨方式（`store` / `711` / `cat`） |
 | `shipBoxes` | int（0–100） | 客人 | 寄送箱數，依 `catalog.js` 取貨方式的 `boxes` 公式計算；到店取貨為 0（中秋舊訂單沒有） |
@@ -146,7 +151,7 @@ Authentication ──── 管理員 Email/密碼登入
 | `recipientStore(2)` / `recipientStoreCode(2)` | string | 客人 | 超商主要／備用門市 |
 | `pickupDate` / `shipSlot` | string | 客人 | 到店取貨日／出貨區間 |
 | `itemTotal` / `shipFee` / `total` | number | 客人 | 金額（**不可信任，見下方**） |
-| `status` | `'pending'` \| `'paid'` | 客人建立時固定 `pending`；管理員更新 | 付款狀態 |
+| `status` | `'pending'` \| `'paid'` \| `'cancelled'` | 客人建立時固定 `pending`；管理員更新 | 付款狀態；`cancelled` 為作廢（見下方） |
 | `payMethod` | string | 管理員 | 付款方式 |
 | `adminNote` | string | 管理員 | 後台備註 |
 | `createdAt` | timestamp | 伺服器 | 必須等於 `request.time` |
@@ -175,7 +180,13 @@ Authentication ──── 管理員 Email/密碼登入
 - **金額不可信任**：`total` 等金額由瀏覽器送出，可被竄改。
   - 【目標】後台在標記「已付款」前，依品項重新計算金額，與 `total` 不符時醒目警示。
   - 【目標】規則檢查 `items[].price` 為正數且有上限；不在規則中寫死各檔期價格（換檔期就要改規則，容易漏改）。
-- 訂單**不可刪除**，作廢以狀態表示（如需要，新增 `status: 'cancelled'`）。
+- 訂單**不可刪除**（交易紀錄依稅務規定保存），作廢以 `status: 'cancelled'` 表示。
+- **後台代客下單／編輯／作廢**（2026-12-13）：
+  - 代客下單（`source: 'admin'`）與編輯不受訂購頁的盒數（`maxQty`）、+7 天、每週上限限制，但每項最多 50 盒；超過每週上限時跳出確認，計數器照實累加。
+  - 只能編輯**目前檔期、待付款**的訂單；已付款要先改回待付款。金額變動時自動在後台備註記錄「金額 $舊 → $新」。
+  - 編輯會依新舊週次與顆數調整 `capacity` 計數器；已釋放名額（`capReleased`）的逾期單不調整。
+  - 作廢／復原須重新輸入管理員密碼（規則要求 5 分鐘內登入過）；作廢會釋放名額、從列表、統計、日曆與 CSV 移除，可在「已作廢」篩選中復原（復原後為待付款並重新計入名額）。
+  - 後台統計（總訂單、待付款、已付款、營收）只算未作廢的訂單，隨資料庫即時更新。
 
 ### `settings/config` — 營運設定
 
@@ -247,6 +258,7 @@ Authentication ──── 管理員 Email/密碼登入
 - **欄位白名單**：建立訂單時用 `request.resource.data.keys().hasOnly([...])` 限制欄位（含 `festival`）；管理員更新時用 `diff().affectedKeys().hasOnly(['status','payMethod','adminNote'])` 限制可改欄位。
 - **暫停接單必須在規則擋**：【目標】`allow create` 加上 `!isPaused()`（讀取 `settings/config.paused`）。
 - **每個字串欄位都要有型別與長度上限**，每個 list 都要有數量上限（例如 `items.size() <= 10`）。
+- **管理員更新訂單**：待付款訂單可編輯內容（須通過與新增相同的欄位驗證）；已付款、已作廢訂單只能改狀態、付款方式、備註與名額標記；作廢／復原須 5 分鐘內重新登入（`auth_time`）。管理員建立訂單須帶 `source: 'admin'`，客人建立訂單不得帶管理員專用欄位。
 - **每週出貨上限**：建立訂單必須同時更新 `capacity/{capWeek}`，`pieces` 必須等於品項盒數 × 每盒顆數，計數器加總不得超過 `weeklyCap`（見第 5 節）。
 - 規則修改流程：改規則 → Emulator 測試通過 → 部署到測試專案 → 部署正式 → 用非管理員身分實測讀不到訂單。
 

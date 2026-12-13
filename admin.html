@@ -187,8 +187,42 @@
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#3d3126;color:#fff;padding:10px 18px;border-radius:30px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:80;animation:pop .2s ease}
   @keyframes pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 
+  /* 代客下單／編輯、作廢 */
+  tbody tr.cancelled{background:#f3f1ee}
+  tbody tr.cancelled td{color:#b0a89c;text-decoration:line-through;text-decoration-color:#d6cfc4}
+  tbody tr.cancelled td .row-acts, tbody tr.cancelled td .note-in{text-decoration:none}
+  .row-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .row-acts .btn{padding:4px 10px;font-size:12px}
+  .btn.danger{background:var(--warn-soft);color:var(--warn)}
+  .btn.danger:hover{background:#f8d9d3}
+  .pill-btn.cancelled{background:#ece8e2;color:#8f867a;cursor:default}
+  .src-tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#fff;background:#6b7aa0;border-radius:4px;padding:1px 6px}
+  .sl-note{white-space:pre-line;color:var(--ink)}
+  .emodal{background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+  .emodal .eh{padding:18px 22px 10px;font-size:18px;font-weight:800;border-bottom:1px solid var(--line2)}
+  .emodal .eb{padding:14px 22px;overflow-y:auto}
+  .emodal .ef{padding:12px 22px 18px;border-top:1px solid var(--line2);display:flex;gap:10px}
+  .emodal .ef .btn{flex:1;padding:11px}
+  .es{margin-bottom:16px}
+  .es h4{font-size:13.5px;color:var(--brand-dark);margin-bottom:8px}
+  .eg{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+  .eg.one{grid-template-columns:1fr}
+  .ef-l{display:block;font-size:12px;color:var(--soft);margin-bottom:3px}
+  .ein{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;font-size:14px;font-family:inherit;background:#fdfbf7}
+  .ein:focus{outline:0;border-color:var(--brand);background:#fff}
+  textarea.ein{min-height:60px;resize:vertical}
+  .eq{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line2);font-size:14px}
+  .eq input{width:80px;text-align:center}
+  .eq .sub{font-size:12px;color:var(--soft)}
+  .echk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:6px 0;cursor:pointer}
+  .esum{background:var(--brand-soft);border-radius:12px;padding:10px 14px;font-size:13.5px}
+  .esum .r{display:flex;justify-content:space-between;padding:2px 0}
+  .esum .r.t{font-weight:800;font-size:15px;color:var(--brand-dark);border-top:1px solid #e6d6bd;margin-top:4px;padding-top:6px}
+  .ewarn{color:var(--warn);font-size:12.5px;font-weight:700;margin-top:6px;line-height:1.55}
+  .einfo{color:#8a6a3f;font-size:12.5px;margin-top:6px;line-height:1.55}
   @media(max-width:760px){
     .stats{grid-template-columns:repeat(2,1fr)}
+    .eg{grid-template-columns:1fr}
     .prods{grid-template-columns:repeat(2,1fr)}
   }
 </style>
@@ -235,7 +269,7 @@
 
     <!-- 統計 -->
     <div class="stats">
-      <div class="stat"><span class="ic">📋</span><div class="n">{{ festOrders.length }}</div><div class="l">總訂單</div></div>
+      <div class="stat"><span class="ic">📋</span><div class="n">{{ activeOrders.length }}</div><div class="l">總訂單</div></div>
       <div class="stat"><span class="ic">⏳</span><div class="n">{{ pendingCount }}</div><div class="l">待付款</div></div>
       <div class="stat g"><span class="ic">✅</span><div class="n">{{ paidCount }}</div><div class="l">已付款</div></div>
       <div class="stat"><span class="ic">💰</span><div class="n">${{ revenue.toLocaleString() }}</div><div class="l">已付款金額</div></div>
@@ -318,7 +352,9 @@
         <button :class="{on:filter==='all'}" @click="filter='all'">全部</button>
         <button :class="{on:filter==='pending'}" @click="filter='pending'">待付款</button>
         <button :class="{on:filter==='paid'}" @click="filter='paid'">已付款</button>
+        <button :class="{on:filter==='cancelled'}" @click="filter='cancelled'">已作廢</button>
       </div>
+      <button class="btn sm" @click="openEditor(null)">＋ 新增訂單</button>
       <div class="search"><input type="text" v-model.trim="kw" placeholder="搜尋訂購/收件姓名、電話"></div>
       <div class="colbtn">
         <button class="btn ghost sm" @click.stop="colMenu=!colMenu">⚙︎ 欄位</button>
@@ -350,8 +386,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in filtered" :key="o.id" :class="{paid:o.status==='paid', stale:isStale(o)}">
-              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}<br><span class="fest-tag">{{ festName(o.festival) }}</span><br v-if="o.capReleased && o.status!=='paid'"><span class="rel-tag" v-if="o.capReleased && o.status!=='paid'">已釋放名額</span></td>
+            <tr v-for="o in filtered" :key="o.id" :class="{paid:o.status==='paid', stale:isStale(o), cancelled:o.status==='cancelled'}">
+              <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}<br><span class="fest-tag">{{ festName(o.festival) }}</span><template v-if="o.source==='admin'"> <span class="src-tag">代客</span></template><br v-if="o.capReleased && o.status!=='paid'"><span class="rel-tag" v-if="o.capReleased && o.status!=='paid'">已釋放名額</span></td>
               <td v-if="cols.buyer">
                 <div class="pb">
                   <div class="pb-row"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.name }}</span></div>
@@ -393,19 +429,27 @@
                     <div class="sl" v-if="o.shipSlot"><span class="sl-txt">{{ o.shipSlot }}</span></div>
                     <div class="sl" v-if="o.recipientAddress"><span class="sl-txt"><span class="k">宅配地址：</span>{{ o.recipientAddress }}</span><button class="cp" @click="copy(o.recipientAddress,'宅配地址')">複製</button></div>
                   </template>
+                  <div class="sl" v-if="o.shipNote"><span class="sl-txt sl-note"><span class="k">分批寄送：</span>{{ o.shipNote }}</span><button class="cp" @click="copy(o.shipNote,'分批寄送說明')">複製</button></div>
                 </div>
               </td>
               <td>
                 <div class="amt">${{ o.total }}
-                  <span class="amt-sub">商品 ${{ o.itemTotal }}<template v-if="o.shipFee"> +運 ${{ o.shipFee }}</template></span>
+                  <span class="amt-sub">商品 ${{ o.itemTotal }}<template v-if="o.shipFee"> +運 ${{ o.shipFee }}</template><template v-if="o.shipFeeManual">（手動運費）</template></span>
                 </div>
               </td>
               <td>
-                <button class="pill-btn" :class="o.status" @click="askToggle(o)">
-                  {{ o.status==='paid' ? ('已付款' + (o.payMethod ? ' · '+payLabel(o.payMethod) : '')) : '待付款' }}
-                  <span class="pill-hint">點擊切換</span>
+                <button class="pill-btn" :class="o.status" @click="o.status!=='cancelled' && askToggle(o)">
+                  {{ o.status==='cancelled' ? '已作廢' : o.status==='paid' ? ('已付款' + (o.payMethod ? ' · '+payLabel(o.payMethod) : '')) : '待付款' }}
+                  <span class="pill-hint" v-if="o.status!=='cancelled'">點擊切換</span>
                 </button>
                 <div v-if="o.earlyBird" style="margin-top:5px"><span class="pill eb">早鳥</span></div>
+                <div class="row-acts">
+                  <template v-if="o.status!=='cancelled'">
+                    <button class="btn ghost" :disabled="!canEdit(o)" :title="editBlockReason(o)" @click="openEditor(o)">編輯</button>
+                    <button class="btn danger" @click="askCancel(o,'cancel')">作廢</button>
+                  </template>
+                  <button v-else class="btn ghost" @click="askCancel(o,'restore')">復原</button>
+                </div>
               </td>
               <td>
                 <textarea class="note-in" :value="o.adminNote || ''" @change="saveNote(o, $event.target.value)" placeholder="輸入備註…"></textarea>
@@ -441,6 +485,112 @@
     </div>
   </div>
 
+  <!-- 新增／編輯訂單（管理員代客；不受訂購頁的盒數、日期、每週上限限制，超過時提醒） -->
+  <div class="mask" v-if="ed">
+    <div class="emodal">
+      <div class="eh">{{ ed.id ? '編輯訂單' : '新增訂單（代客下單）' }}<span v-if="ed.id" style="font-size:12px;color:var(--soft);font-weight:400"> · {{ ed.id }}</span></div>
+      <div class="eb">
+        <div class="es">
+          <h4>訂購人</h4>
+          <div class="eg">
+            <div><label class="ef-l">姓名 *</label><input class="ein" v-model.trim="ed.name" maxlength="50"></div>
+            <div><label class="ef-l">電話 *</label><input class="ein" v-model.trim="ed.phone" maxlength="30"></div>
+            <div><label class="ef-l">LINE 名稱</label><input class="ein" v-model.trim="ed.line"></div>
+          </div>
+        </div>
+
+        <div class="es">
+          <h4>禮盒（每款最多 50 盒）</h4>
+          <div class="eq" v-for="p in C.products" :key="p.id">
+            <span>{{ p.short || p.name }} <span class="sub">${{ ed.early ? p.early : p.price }}・{{ p.pieces }} 顆</span></span>
+            <input class="ein" type="number" min="0" max="50" step="1" v-model.number="ed.qty[p.id]">
+          </div>
+          <label class="echk"><input type="checkbox" v-model="ed.early"> 使用早鳥價</label>
+          <div class="einfo" v-if="edOverMax">※ 有品項超過訂購頁上限 {{ C.maxQty }} 盒（管理員可建立，最多 50 盒）</div>
+          <h4 style="margin-top:10px">加購</h4>
+          <div class="eq" v-for="a in C.addons" :key="a.id">
+            <span>{{ a.name }} <span class="sub">${{ a.price }}</span></span>
+            <input class="ein" type="number" min="0" max="50" step="1" v-model.number="ed.addonQty[a.id]">
+          </div>
+        </div>
+
+        <div class="es">
+          <h4>取貨方式 *</h4>
+          <select class="ein" v-model="ed.shipId">
+            <option value="">請選擇</option>
+            <option v-for="s in C.shippings" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+          <div class="eg" style="margin-top:8px" v-if="ed.shipId">
+            <div><label class="ef-l">{{ ed.shipId==='store' ? '取貨人' : '收件人' }}</label><input class="ein" v-model.trim="ed.recipientName"></div>
+            <div><label class="ef-l">手機</label><input class="ein" v-model.trim="ed.recipientPhone"></div>
+            <div v-if="ed.shipId==='store'"><label class="ef-l">取貨日期 *</label><input class="ein" type="date" v-model="ed.pickupDate"></div>
+            <div v-else><label class="ef-l">出貨梯次 *</label>
+              <select class="ein" v-model="ed.shipSlot"><option value="">請選擇</option><option v-for="sl in C.slots" :key="sl.label" :value="sl.label">{{ sl.label }}</option></select>
+            </div>
+            <template v-if="ed.shipId==='711'">
+              <div><label class="ef-l">主要門市</label><input class="ein" v-model.trim="ed.recipientStore"></div>
+              <div><label class="ef-l">主要門市店號</label><input class="ein" v-model.trim="ed.recipientStoreCode"></div>
+              <div><label class="ef-l">備用門市</label><input class="ein" v-model.trim="ed.recipientStore2"></div>
+              <div><label class="ef-l">備用門市店號</label><input class="ein" v-model.trim="ed.recipientStoreCode2"></div>
+            </template>
+          </div>
+          <div class="eg one" style="margin-top:8px" v-if="ed.shipId==='cat' || ed.shipId==='711'">
+            <div><label class="ef-l">{{ ed.shipId==='cat' ? '宅配地址' : '門市地址' }}</label><input class="ein" v-model.trim="ed.recipientAddress"></div>
+          </div>
+          <div class="einfo" v-if="edDateNote">※ {{ edDateNote }}</div>
+        </div>
+
+        <div class="es" v-if="ed.shipId && ed.shipId!=='store'">
+          <h4>運費</h4>
+          <div class="einfo" style="margin-top:0" v-if="!ed.manualFee">自動計算：{{ edAuto.boxes }} 箱 × ${{ edShip.fee }}{{ edAuto.free ? '（商品滿 $'+edShip.freeOver+' 免運）' : '' }} ＝ ${{ edAuto.fee }}</div>
+          <label class="echk"><input type="checkbox" v-model="ed.manualFee"> 手動填寫運費（例如分寄多個地址）</label>
+          <div class="eg" v-if="ed.manualFee">
+            <div><label class="ef-l">箱數</label><input class="ein" type="number" min="0" max="100" step="1" v-model.number="ed.boxes"></div>
+            <div><label class="ef-l">運費（元）</label><input class="ein" type="number" min="0" step="1" v-model.number="ed.fee"></div>
+          </div>
+          <label class="ef-l" style="margin-top:8px">分批寄送說明（其他收件地址與盒數分配，只有後台看得到）</label>
+          <textarea class="ein" v-model="ed.shipNote" maxlength="2000" placeholder="例：A 地址 台北市…（王先生 0912…）9 入 10 盒；B 地址 …"></textarea>
+        </div>
+
+        <div class="es">
+          <h4>後台備註</h4>
+          <textarea class="ein" v-model="ed.adminNote"></textarea>
+        </div>
+
+        <div class="esum">
+          <div class="r"><span>商品小計</span><span>${{ edCalc.itemTotal }}</span></div>
+          <div class="r"><span>運費{{ edCalc.boxes ? '（'+edCalc.boxes+' 箱）' : '' }}</span><span>${{ edCalc.shipFee }}</span></div>
+          <div class="r t"><span>應付總金額</span><span>${{ edCalc.total }}</span></div>
+          <div class="r" v-if="edCalc.capWeek"><span>出貨週 {{ weekLabel(edCalc.capWeek) }}</span><span>{{ edCalc.pieces }} 顆 → 該週 {{ edWeekAfter }} / {{ weeklyCap }} 顆</span></div>
+        </div>
+        <div class="ewarn" v-if="edWeekAfter > weeklyCap">⚠ 該週出貨量將超過上限 {{ weeklyCap }} 顆，儲存時會再次確認。</div>
+        <div class="ewarn" v-if="ed.id && edOrig && edCalc.total !== edOrig.total">金額由 ${{ edOrig.total }} 改為 ${{ edCalc.total }}（差額 {{ edCalc.total - edOrig.total > 0 ? '+' : '' }}{{ edCalc.total - edOrig.total }}），會自動記在後台備註。</div>
+        <div class="ewarn" v-if="edError">{{ edError }}</div>
+      </div>
+      <div class="ef">
+        <button class="btn ghost" :disabled="edSaving" @click="ed=null">取消</button>
+        <button class="btn" :disabled="edSaving" @click="saveEditor">{{ edSaving ? '儲存中…' : (ed.id ? '儲存修改' : '建立訂單') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 作廢／復原：需重新輸入管理員密碼 -->
+  <div class="mask" v-if="cx">
+    <div class="cmodal">
+      <div class="cm-ic">{{ cx.mode==='cancel' ? '🗑️' : '↩️' }}</div>
+      <h3>{{ cx.mode==='cancel' ? '作廢這筆訂單？' : '復原這筆訂單？' }}</h3>
+      <p class="cm-info">訂購人 {{ cx.order.name }}　·　金額 ${{ cx.order.total }}</p>
+      <p class="cm-q" v-if="cx.mode==='cancel'">作廢後會從列表與統計中移除並釋放出貨名額，資料仍保留，可在「已作廢」中復原。<b v-if="cx.order.status==='paid'" style="color:var(--warn)"><br>這筆訂單已付款，作廢前請先處理退款。</b></p>
+      <p class="cm-q" v-else>復原後狀態為「待付款」，並重新計入出貨名額。</p>
+      <input class="ein" type="password" v-model="cx.pwd" placeholder="請輸入管理員密碼" style="margin-top:14px" @keyup.enter="doCancel">
+      <div class="ewarn" v-if="cx.err">{{ cx.err }}</div>
+      <div class="cm-btns">
+        <button class="btn ghost" :disabled="cx.busy" @click="cx=null">取消</button>
+        <button class="btn" :style="cx.mode==='cancel' ? 'background:var(--warn)' : ''" :disabled="cx.busy || !cx.pwd" @click="doCancel">{{ cx.busy ? '處理中…' : (cx.mode==='cancel' ? '確認作廢' : '確認復原') }}</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" v-if="toast">✓ 已複製{{ toast }}</div>
 </div>
 
@@ -456,11 +606,17 @@ const IS_LOCAL = ['localhost','127.0.0.1','::1'].includes(location.hostname) || 
 const C = window.CATALOG;
 const allOn = () => Object.fromEntries(C.products.map(p=>[p.id,true]));   // 預設全部上架
 const DEFAULT_WEEKLY_CAP = 1000;   // 與 firestore.rules 的 weeklyCap() 預設值一致
+// 日期所屬的出貨週（週四～週一），回傳該週週四的日期字串（與 index.html 相同）
+function weekOf(dateStr){
+  const [y,m,d]=dateStr.split('-').map(Number), t=new Date(y,m-1,d), pad=n=>String(n).padStart(2,'0');
+  t.setDate(t.getDate() - (t.getDay()+3)%7);
+  return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+}
 const FEST_NAMES = { general:'一般', moon:'中秋', spring:'春節', dragonboat:'端午' };   // 新增節慶時同步更新（CLAUDE.md 第 5 節）
 
 createApp({
   data(){
-    return { C, FEST_NAMES, festFilter: C.festival, capCounts:{}, weeklyCap:DEFAULT_WEEKLY_CAP, releasing:false, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
+    return { C, FEST_NAMES, festFilter: C.festival, capCounts:{}, weeklyCap:DEFAULT_WEEKLY_CAP, releasing:false, ed:null, edOrig:null, edSaving:false, edError:'', cx:null, FB_READY, isLocal:IS_LOCAL, paused:false, user:null, email:'', pwd:'', busy:false, loginErr:'',
              orders:[], loading:true, filter:'all', kw:'',
              cols:{ time:true, buyer:true, items:true }, colMenu:false, toast:'', toastTimer:null, confirmOrder:null,
              calYear:new Date().getFullYear(), calMonth:new Date().getMonth(),
@@ -471,11 +627,14 @@ createApp({
   computed:{
     // 目前篩選節慶的訂單：統計、日曆、列表、CSV 的共同來源
     festOrders(){ return this.festFilter==='all' ? this.orders : this.orders.filter(o=>o.festival===this.festFilter); },
-    pendingCount(){ return this.festOrders.filter(o=>o.status!=='paid').length; },
-    paidCount(){ return this.festOrders.filter(o=>o.status==='paid').length; },
-    revenue(){ return this.festOrders.filter(o=>o.status==='paid').reduce((s,o)=>s+(o.total||0),0); },
+    // 有效訂單（排除已作廢）：統計、備貨日曆、列表的共同來源
+    activeOrders(){ return this.festOrders.filter(o=>o.status!=='cancelled'); },
+    pendingCount(){ return this.activeOrders.filter(o=>o.status!=='paid').length; },
+    paidCount(){ return this.activeOrders.filter(o=>o.status==='paid').length; },
+    revenue(){ return this.activeOrders.filter(o=>o.status==='paid').reduce((s,o)=>s+(o.total||0),0); },
+    cancelledCount(){ return this.festOrders.length - this.activeOrders.length; },
     filtered(){
-      let list = this.festOrders;
+      let list = this.filter==='cancelled' ? this.festOrders.filter(o=>o.status==='cancelled') : this.activeOrders;
       if(this.filter==='pending') list=list.filter(o=>o.status!=='paid');
       if(this.filter==='paid') list=list.filter(o=>o.status==='paid');
       if(this.kw){ const k=this.kw.toLowerCase();
@@ -489,7 +648,7 @@ createApp({
     prepByDate(){
       const pad=n=>String(n).padStart(2,'0');
       const map={};
-      this.festOrders.forEach(o=>{
+      this.activeOrders.forEach(o=>{
         let key=null, grp=null;
         if(o.shipMethodId==='store' && o.pickupDate){ key=o.pickupDate; grp='pickup'; }
         else if(o.shipSlot){
@@ -512,7 +671,7 @@ createApp({
     prepIds(){
       const ids = this.festFilter===C.festival ? C.products.map(p=>p.id) : [];
       const extra = new Set();
-      this.festOrders.forEach(o=>(o.items||[]).forEach(it=>{ if(!ids.includes(it.id)) extra.add(it.id); }));
+      this.activeOrders.forEach(o=>(o.items||[]).forEach(it=>{ if(!ids.includes(it.id)) extra.add(it.id); }));
       return ids.concat([...extra].sort());
     },
     // 每週出貨量列表（新到舊）
@@ -522,6 +681,56 @@ createApp({
         const [y,m,d]=id.split('-').map(Number), s=new Date(y,m-1,d), e=new Date(y,m-1,d+4);
         return { id, count:this.capCounts[id], label:`${y} ${fmt(s)}–${fmt(e)}` };
       });
+    },
+    // ── 新增／編輯訂單 ──
+    edShip(){ return this.ed ? (C.shippings.find(s=>s.id===this.ed.shipId) || {}) : {}; },
+    edItems(){
+      if(!this.ed) return [];
+      return C.products.filter(p=>(this.ed.qty[p.id]||0)>0)
+        .map(p=>({ id:p.id, name:p.name, price:this.ed.early ? p.early : p.price, qty:Math.floor(this.ed.qty[p.id]), pieces:p.pieces }));
+    },
+    edAddons(){
+      if(!this.ed) return [];
+      return C.addons.filter(a=>(this.ed.addonQty[a.id]||0)>0).map(a=>({ id:a.id, name:a.name, price:a.price, qty:Math.floor(this.ed.addonQty[a.id]) }));
+    },
+    edOverMax(){ return this.edItems.some(i=>i.qty>C.maxQty); },
+    // 自動運費：箱數公式 × 每箱運費，商品滿額免運（與訂購頁相同）
+    edAuto(){
+      const s=this.edShip, itemTotal=this.edItems.reduce((t,i)=>t+i.price*i.qty,0)+this.edAddons.reduce((t,a)=>t+a.price*a.qty,0);
+      if(!s.id || s.id==='store' || !this.edItems.length) return { boxes:0, fee:0, free:false };
+      const n=k=>this.edItems.filter(i=>i.pieces===k).reduce((t,i)=>t+i.qty,0);
+      const boxes = s.boxes ? s.boxes({ n9:n(9), n4:n(4) }) : 1;
+      const free = !!(s.freeOver && itemTotal>=s.freeOver);
+      return { boxes, fee: free ? 0 : (s.fee||0)*boxes, free };
+    },
+    edCalc(){
+      const ed=this.ed; if(!ed) return {};
+      const itemTotal=this.edItems.reduce((t,i)=>t+i.price*i.qty,0)+this.edAddons.reduce((t,a)=>t+a.price*a.qty,0);
+      const manual = ed.manualFee && ed.shipId && ed.shipId!=='store';
+      const boxes = manual ? Math.max(0, Math.floor(ed.boxes||0)) : this.edAuto.boxes;
+      const shipFee = manual ? Math.max(0, Math.floor(ed.fee||0)) : this.edAuto.fee;
+      const slot = C.slots.find(x=>x.label===ed.shipSlot);
+      const capWeek = ed.shipId==='store' ? (ed.pickupDate ? weekOf(ed.pickupDate) : '') : (slot ? weekOf(slot.date) : '');
+      return { itemTotal, boxes, shipFee, total:itemTotal+shipFee, capWeek, manual,
+               pieces:this.edItems.reduce((t,i)=>t+i.qty*i.pieces,0) };
+    },
+    // 儲存後該週的已訂顆數（編輯時扣掉原本佔用的顆數）
+    edWeekAfter(){
+      const c=this.edCalc; if(!c.capWeek) return 0;
+      let used=this.capCounts[c.capWeek]||0;
+      const o=this.edOrig;
+      if(o && !o.capReleased && o.capWeek===c.capWeek) used-=(o.pieces||0);
+      return used + c.pieces;
+    },
+    // 非一般可選日期的提醒（管理員仍可選）
+    edDateNote(){
+      const ed=this.ed; if(!ed) return '';
+      if(ed.shipId==='store' && ed.pickupDate){
+        const r=C.pickupRange, d=ed.pickupDate, wd=new Date(d+'T00:00:00').getDay();
+        if(d<r.start || d>r.end) return `取貨日不在店取期間（${r.start}～${r.end}）`;
+        if((r.closedDates||[]).includes(d) || (!(r.openDates||[]).includes(d) && r.closedWeekdays.includes(wd))) return '取貨日為公休或不開放取貨的日期';
+      }
+      return '';
     },
     monthLabel(){ return `${this.calYear} 年 ${this.calMonth+1} 月`; },
     dayTotals(){ return this.prepByDate[this.selectedDate] || {pickup:{}, ship:{}}; },
@@ -593,7 +802,7 @@ createApp({
     async releaseExpired(){
       if(IS_LOCAL || this.releasing) return;
       const limit = C.payDeadlineHours*3600*1000;
-      const due = this.orders.filter(o=>o.capWeek && o.pieces && o.status!=='paid' && !o.capReleased && o.createdAt
+      const due = this.orders.filter(o=>o.capWeek && o.pieces && o.status==='pending' && !o.capReleased && o.createdAt
         && (Date.now() - (o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt)).getTime()) > limit);
       if(!due.length) return;
       this.releasing = true;
@@ -604,7 +813,7 @@ createApp({
             const oRef=db.collection('orders').doc(o.id), cRef=db.collection('capacity').doc(o.capWeek);
             const os=await t.get(oRef), cs=await t.get(cRef);
             const cur=os.data();
-            if(!cur || cur.status==='paid' || cur.capReleased) return;      // 期間內已付款或已釋放就跳過
+            if(!cur || cur.status!=='pending' || cur.capReleased) return;   // 期間內已付款、已作廢或已釋放就跳過
             const count=cs.exists ? (cs.data().count||0) : 0;
             t.set(cRef, { count: Math.max(0, count - (cur.pieces||0)) }, { merge:true });
             t.update(oRef, { capReleased: true });
@@ -642,9 +851,137 @@ createApp({
         .catch(e=>alert('備註儲存失敗：'+e.message));
     },
     askToggle(o){ this.confirmOrder=o; },
+    weekLabel(id){
+      const [y,m,d]=id.split('-').map(Number), s=new Date(y,m-1,d), e=new Date(y,m-1,d+4), wd='日一二三四五六';
+      return `${s.getMonth()+1}/${s.getDate()}(${wd[s.getDay()]})–${e.getMonth()+1}/${e.getDate()}(${wd[e.getDay()]})`;
+    },
+    // 只有目前檔期、待付款的訂單可以編輯（已付款請先改回待付款）
+    canEdit(o){ return o.status==='pending' && o.festival===C.festival && !!o.capWeek; },
+    editBlockReason(o){
+      if(o.status==='paid') return '已付款訂單不能編輯，請先改回待付款';
+      if(o.festival!==C.festival || !o.capWeek) return '只能編輯目前檔期的訂單';
+      return '';
+    },
+    openEditor(o){
+      const blank = { id:'', name:'', phone:'', line:'', qty:{}, addonQty:{}, early:false, shipId:'', recipientName:'', recipientPhone:'',
+        recipientAddress:'', recipientStore:'', recipientStoreCode:'', recipientStore2:'', recipientStoreCode2:'', pickupDate:'', shipSlot:'',
+        manualFee:false, boxes:0, fee:0, shipNote:'', adminNote:'' };
+      C.products.forEach(p=>{ blank.qty[p.id]=0; }); C.addons.forEach(a=>{ blank.addonQty[a.id]=0; });
+      this.edError=''; this.edOrig=o;
+      if(!o){
+        const now=Date.now();
+        blank.early = now>=new Date(C.earlyBird.start).getTime() && now<new Date(C.earlyBird.end).getTime();
+        this.ed=blank; return;
+      }
+      const ed={ ...blank, id:o.id, name:o.name||'', phone:o.phone||'', line:o.line||'', early:!!o.earlyBird, shipId:o.shipMethodId||'',
+        recipientName:o.recipientName||'', recipientPhone:o.recipientPhone||'', recipientAddress:o.recipientAddress||'',
+        recipientStore:o.recipientStore||'', recipientStoreCode:o.recipientStoreCode||'', recipientStore2:o.recipientStore2||'', recipientStoreCode2:o.recipientStoreCode2||'',
+        pickupDate:o.pickupDate||'', shipSlot:o.shipSlot||'', manualFee:!!o.shipFeeManual, boxes:o.shipBoxes||0, fee:o.shipFee||0,
+        shipNote:o.shipNote||'', adminNote:o.adminNote||'' };
+      (o.items||[]).forEach(i=>{ if(i.id in ed.qty) ed.qty[i.id]=i.qty; });
+      (o.addons||[]).forEach(a=>{ if(a.id in ed.addonQty) ed.addonQty[a.id]=a.qty; });
+      this.ed=ed;
+    },
+    // 組出要寫入的訂單內容（新增與編輯共用）
+    editorOrder(){
+      const ed=this.ed, c=this.edCalc, s=this.edShip;
+      return { festival:C.festival, name:ed.name, phone:ed.phone, line:ed.line||'', earlyBird:!!ed.early,
+        items:this.edItems, addons:this.edAddons, shipMethod:s.name||'', shipMethodId:ed.shipId,
+        recipientName:ed.recipientName||'', recipientPhone:ed.recipientPhone||'',
+        recipientAddress: ed.shipId==='store' ? '' : (ed.recipientAddress||''),
+        recipientStore: ed.shipId==='711' ? ed.recipientStore||'' : '', recipientStoreCode: ed.shipId==='711' ? ed.recipientStoreCode||'' : '',
+        recipientStore2: ed.shipId==='711' ? ed.recipientStore2||'' : '', recipientStoreCode2: ed.shipId==='711' ? ed.recipientStoreCode2||'' : '',
+        pickupDate: ed.shipId==='store' ? ed.pickupDate : '', shipSlot: ed.shipId==='store' ? '' : ed.shipSlot,
+        itemTotal:c.itemTotal, shipFee:c.shipFee, shipBoxes:c.boxes, total:c.total, pieces:c.pieces, capWeek:c.capWeek,
+        shipFeeManual:!!c.manual, shipNote: ed.shipId && ed.shipId!=='store' ? (ed.shipNote||'') : '', adminNote:ed.adminNote||'' };
+    },
+    async saveEditor(){
+      const ed=this.ed, c=this.edCalc;
+      this.edError='';
+      if(!ed.name || !ed.phone) return this.edError='請填寫訂購人姓名與電話。';
+      if(!this.edItems.length) return this.edError='至少要有 1 盒禮盒。';
+      if(this.edItems.some(i=>i.qty>50) || this.edAddons.some(a=>a.qty>50)) return this.edError='每款最多 50 盒／個。';
+      if(!ed.shipId) return this.edError='請選擇取貨方式。';
+      if(!c.capWeek) return this.edError = ed.shipId==='store' ? '請選擇取貨日期。' : '請選擇出貨梯次。';
+      if(c.manual && c.boxes>100) return this.edError='箱數最多 100。';
+      if(this.edWeekAfter>this.weeklyCap && !confirm(`該週出貨量將達 ${this.edWeekAfter} 顆，超過上限 ${this.weeklyCap} 顆。\n確定仍要儲存嗎？`)) return;
+      if(IS_LOCAL){ alert('本機測試模式：不會寫入正式資料庫。'); this.ed=null; return; }
+      const order=this.editorOrder(), db=firebase.firestore();
+      this.edSaving=true;
+      try{
+        if(!ed.id){
+          // 新增：訂單與該週計數器一起寫入（管理員不受上限限制）
+          const ref=db.collection('orders').doc(), capRef=db.collection('capacity').doc(order.capWeek);
+          await db.runTransaction(async t=>{
+            const cs=await t.get(capRef);
+            t.set(ref, { ...order, status:'pending', source:'admin', createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+            t.set(capRef, { count:(cs.exists ? (cs.data().count||0) : 0) + order.pieces }, { merge:true });
+          });
+        } else {
+          // 編輯：重新讀取訂單，確認仍為待付款；名額依新舊週次與顆數調整（已釋放名額的逾期單不調整）
+          const ref=db.collection('orders').doc(ed.id);
+          await db.runTransaction(async t=>{
+            const os=await t.get(ref), cur=os.data();
+            if(!cur || cur.status!=='pending') throw new Error('這筆訂單已不是待付款狀態，請重新整理。');
+            const counted = !cur.capReleased && cur.capWeek;
+            const oldRef = counted ? db.collection('capacity').doc(cur.capWeek) : null;
+            const newRef = db.collection('capacity').doc(order.capWeek);
+            const oldSnap = oldRef ? await t.get(oldRef) : null;
+            const newSnap = (oldRef && cur.capWeek===order.capWeek) ? oldSnap : await t.get(newRef);
+            const upd={ ...order, editedAt:firebase.firestore.FieldValue.serverTimestamp() };
+            if(cur.total!==order.total){
+              const d=new Date(), p=n=>String(n).padStart(2,'0');
+              upd.adminNote=`${order.adminNote ? order.adminNote+'\n' : ''}[${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())} 修改] 金額 $${cur.total} → $${order.total}`;
+            }
+            t.update(ref, upd);
+            if(counted){
+              if(cur.capWeek===order.capWeek){
+                t.set(newRef, { count:Math.max(0,(newSnap.exists ? newSnap.data().count||0 : 0) - (cur.pieces||0) + order.pieces) }, { merge:true });
+              } else {
+                t.set(oldRef, { count:Math.max(0,(oldSnap.exists ? oldSnap.data().count||0 : 0) - (cur.pieces||0)) }, { merge:true });
+                t.set(newRef, { count:(newSnap.exists ? newSnap.data().count||0 : 0) + order.pieces }, { merge:true });
+              }
+            }
+          });
+        }
+        this.ed=null;
+      }catch(e){ console.error(e); this.edError='儲存失敗：'+e.message; }
+      finally{ this.edSaving=false; }
+    },
+    askCancel(o, mode){ this.cx={ order:o, mode, pwd:'', err:'', busy:false }; },
+    // 作廢／復原：先用管理員密碼重新驗證（規則要求 5 分鐘內輸入過密碼），再與名額計數器一起更新
+    async doCancel(){
+      const cx=this.cx; if(!cx || !cx.pwd) return;
+      if(IS_LOCAL){ alert('本機測試模式：不會寫入正式資料庫。'); this.cx=null; return; }
+      cx.busy=true; cx.err='';
+      try{
+        const user=firebase.auth().currentUser;
+        await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, cx.pwd));
+        await user.getIdToken(true);
+      }catch(e){ cx.busy=false; cx.err='密碼錯誤，請重新輸入。'; return; }
+      const db=firebase.firestore(), ref=db.collection('orders').doc(cx.order.id);
+      try{
+        await db.runTransaction(async t=>{
+          const os=await t.get(ref), cur=os.data();
+          const capRef = cur.capWeek ? db.collection('capacity').doc(cur.capWeek) : null;
+          const cs = capRef ? await t.get(capRef) : null;
+          const count = cs && cs.exists ? (cs.data().count||0) : 0;
+          if(cx.mode==='cancel'){
+            if(cur.status==='cancelled') return;
+            if(capRef && cur.pieces && !cur.capReleased) t.set(capRef, { count:Math.max(0, count-cur.pieces) }, { merge:true });
+            t.update(ref, { status:'cancelled', cancelledAt:firebase.firestore.FieldValue.serverTimestamp(), capReleased:true });
+          } else {
+            if(cur.status!=='cancelled') return;
+            if(capRef && cur.pieces) t.set(capRef, { count:count+cur.pieces }, { merge:true });
+            t.update(ref, { status:'pending', capReleased:false });
+          }
+        });
+        this.cx=null;
+      }catch(e){ console.error(e); cx.busy=false; cx.err='處理失敗：'+e.message; }
+    },
     payLabel(m){ return m==='linepay' ? 'LINE Pay' : (m==='transfer' ? '轉帳' : ''); },
     isStale(o){
-      if(o.status==='paid' || !o.createdAt) return false;
+      if(o.status!=='pending' || !o.createdAt) return false;
       const d = o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt);
       return (Date.now() - d.getTime()) > C.payDeadlineHours*60*60*1000;   // 超過付款期限仍未付款 → 反灰
     },
@@ -674,14 +1011,14 @@ createApp({
       return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}\n${p(d.getHours())}:${p(d.getMinutes())}`;
     },
     exportCSV(){
-      const head=['節慶','訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','箱數','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','商品金額','運費','合計','狀態','付款方式','備註'];
+      const head=['節慶','訂單編號','建立時間','訂購姓名','訂購電話','LINE','早鳥','商品','加購','取貨方式','箱數','收件人','收件電話','取貨日','出貨區間','主要門市','門市店號','備用門市','備用店號','收件地址','分批寄送說明','商品金額','運費','合計','狀態','付款方式','備註'];
       const rows=this.filtered.map(o=>[
         this.festName(o.festival), o.id, this.fmtTime(o.createdAt).replace('\n',' '), o.name, o.phone, o.line||'', o.earlyBird?'是':'',
         (o.items||[]).map(i=>`${i.name}x${i.qty}`).join(' '),
         (o.addons||[]).map(a=>`${a.name}x${a.qty}`).join(' '),
-        o.shipMethod||'', o.shipBoxes||'', o.recipientName||'', o.recipientPhone||'', o.pickupDate||'', o.shipSlot||'', o.recipientStore||'', o.recipientStoreCode||'', o.recipientStore2||'', o.recipientStoreCode2||'', o.recipientAddress||'',
+        o.shipMethod||'', o.shipBoxes||'', o.recipientName||'', o.recipientPhone||'', o.pickupDate||'', o.shipSlot||'', o.recipientStore||'', o.recipientStoreCode||'', o.recipientStore2||'', o.recipientStoreCode2||'', o.recipientAddress||'', o.shipNote||'',
         o.itemTotal, o.shipFee, o.total,
-        o.status==='paid'?'已付款':'待付款', (o.status==='paid'?this.payLabel(o.payMethod):''), o.adminNote||'',
+        o.status==='cancelled'?'已作廢':o.status==='paid'?'已付款':'待付款', (o.status==='paid'?this.payLabel(o.payMethod):''), o.adminNote||'',
       ]);
       const esc=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
       const csv='﻿'+[head,...rows].map(r=>r.map(esc).join(',')).join('\r\n');
