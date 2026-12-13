@@ -107,8 +107,7 @@
 
   /* 表格 */
   .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .scroll-hint{display:none}
+  .scroll{overflow-x:auto}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
   thead th{background:var(--brand-soft);color:var(--brand-dark);font-weight:700;font-size:12.5px;text-align:left;padding:12px 14px;white-space:nowrap;position:sticky;top:0;border-bottom:1px solid var(--line)}
   tbody td{padding:12px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
@@ -231,15 +230,41 @@
     .stats{grid-template-columns:repeat(2,1fr)}
     .eg{grid-template-columns:1fr}
     .prods{grid-template-columns:repeat(2,1fr)}
-    /* 手機：維持表格，左右滑動查看；訂購人欄固定在左側 */
-    .scroll-hint{display:block;text-align:center;font-size:12px;color:var(--soft);padding:8px 0 2px}
-    table{min-width:1280px}
-    .pb-txt, .sl-txt, .amt{white-space:nowrap;word-break:normal}
-    .sl-note{white-space:pre-line;min-width:200px}
-    tbody tr{background:#fff}
-    th.c-buyer, td.c-buyer{position:sticky;left:0;z-index:2;background:inherit;box-shadow:2px 0 4px rgba(80,60,35,.08)}
-    thead th.c-buyer{z-index:3;background:var(--brand-soft)}
-    td.c-buyer{min-width:130px}
+    /* 手機：每筆訂單一張卡片（同一份表格以 CSS 重新排列，電腦版不受影響） */
+    .tablewrap{background:transparent;border:0;box-shadow:none;border-radius:0}
+    .scroll{overflow:visible}
+    table{min-width:0;display:block}
+    thead{display:none}
+    tbody{display:flex;flex-direction:column;gap:12px}
+    tbody tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:
+      "buyer amt" "time time" "items items" "rcpt rcpt" "ship ship" "note note" "status cancel";
+      column-gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px}
+    tbody tr:hover{background:#fff}
+    tbody tr.paid, tbody tr.paid:hover{background:#f6fcf8;border-color:#c7e6d3}
+    tbody tr.stale, tbody tr.stale:hover{background:#eeeae3}
+    tbody tr.cancelled, tbody tr.cancelled:hover{background:#f3f1ee}
+    tbody td{display:block;border:0;padding:5px 0}
+    td.c-buyer{grid-area:buyer}
+    td.c-buyer .pb-txt.nm{font-size:15px}
+    td.c-amt{grid-area:amt;text-align:right}
+    td.c-amt .amt{font-size:16px}
+    td.c-time{grid-area:time;white-space:normal;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding-top:0}
+    td.c-time br{display:none}
+    td.c-time .fest-tag, td.c-time .src-tag, td.c-time .rel-tag{margin-top:0}
+    td.c-items{grid-area:items}
+    td.c-rcpt{grid-area:rcpt}
+    td.c-ship{grid-area:ship}
+    td.c-note{grid-area:note}
+    td.c-status{grid-area:status;display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px dashed var(--line2);padding-top:10px;margin-top:4px}
+    td.c-status > div{margin-top:0 !important}
+    td.c-status .row-acts{margin-top:0}
+    td.c-cancel{grid-area:cancel;text-align:right;border-top:1px dashed var(--line2);padding-top:10px;margin-top:4px;align-self:stretch}
+    td.c-items::before, td.c-rcpt::before, td.c-ship::before, td.c-note::before{display:block;font-size:11px;color:var(--faint);font-weight:700;margin-bottom:3px}
+    td.c-items::before{content:'商品'}
+    td.c-rcpt::before{content:'收件人'}
+    td.c-ship::before{content:'取貨方式 / 取貨資訊'}
+    td.c-note::before{content:'備註'}
+    .note-in{width:100%}
     .wk-row{flex-wrap:wrap;gap:4px 10px}
     .wk-row .wk-d{min-width:0;flex:1}
     .wk-row .wk-n{min-width:0}
@@ -388,7 +413,6 @@
     </div>
 
     <!-- 訂單表格 -->
-    <div class="scroll-hint" v-if="filtered.length">← 表格可左右滑動 →</div>
     <div class="tablewrap">
       <div v-if="loading" class="empty">載入中…</div>
       <div v-else-if="!filtered.length" class="empty">目前沒有符合的訂單</div>
@@ -417,20 +441,20 @@
                   <div class="pb-row" v-if="o.line"><span class="pb-ic">💬</span><span class="pb-txt">{{ o.line }}</span></div>
                 </div>
               </td>
-              <td v-if="cols.items">
+              <td v-if="cols.items" class="c-items">
                 <div class="chips">
                   <span class="chip" v-for="it in o.items" :key="it.id">{{ it.name.replace('可麗露禮盒 · ','') }}×{{ it.qty }}</span>
                   <span class="chip ad" v-for="ad in (o.addons||[])" :key="ad.id">{{ ad.name }}×{{ ad.qty }}</span>
                 </div>
               </td>
-              <td>
+              <td class="c-rcpt">
                 <div class="pb" v-if="o.recipientName || o.recipientPhone">
                   <div class="pb-row" v-if="o.recipientName"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.recipientName }}</span><button class="cp" @click="copy(o.recipientName,'收件人姓名')">複製</button></div>
                   <div class="pb-row" v-if="o.recipientPhone"><span class="pb-ic">📞</span><span class="pb-txt">{{ o.recipientPhone }}</span><button class="cp" @click="copy(o.recipientPhone,'收件人電話')">複製</button></div>
                 </div>
                 <span v-else style="color:var(--faint)">—</span>
               </td>
-              <td>
+              <td class="c-ship">
                 <div class="ship-lines">
                   <span class="ship-tag">{{ shortShip(o.shipMethod) }}<template v-if="o.shipBoxes"> · {{ o.shipBoxes }} 箱</template></span>
                   <!-- 到店取貨 -->
@@ -454,12 +478,12 @@
                   <div class="sl" v-if="o.shipNote"><span class="sl-txt sl-note"><span class="k">分批寄送：</span>{{ o.shipNote }}</span><button class="cp" @click="copy(o.shipNote,'分批寄送說明')">複製</button></div>
                 </div>
               </td>
-              <td>
+              <td class="c-amt">
                 <div class="amt">${{ o.total }}
                   <span class="amt-sub">商品 ${{ o.itemTotal }}<template v-if="o.shipFee"> +運 ${{ o.shipFee }}</template><template v-if="o.shipFeeManual">（手動運費）</template></span>
                 </div>
               </td>
-              <td>
+              <td class="c-status">
                 <button class="pill-btn" :class="o.status" @click="o.status!=='cancelled' && askToggle(o)">
                   {{ o.status==='cancelled' ? '已作廢' : o.status==='paid' ? ('已付款' + (o.payMethod ? ' · '+payLabel(o.payMethod) : '')) : '待付款' }}
                   <span class="pill-hint" v-if="o.status!=='cancelled'">點擊切換</span>
@@ -469,7 +493,7 @@
                   <button class="btn ghost" :disabled="!canEdit(o)" :title="editBlockReason(o)" @click="openEditor(o)">編輯</button>
                 </div>
               </td>
-              <td>
+              <td class="c-note">
                 <textarea class="note-in" :value="o.adminNote || ''" @change="saveNote(o, $event.target.value)" placeholder="輸入備註…"></textarea>
               </td>
               <td class="c-cancel">
