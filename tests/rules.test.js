@@ -163,3 +163,59 @@ test('每週上限：依 settings/config.weeklyCap 設定', async () => {
   await assertSucceeds(placeOrder(anon(), validOrder(), { used: 0 }));          // 9
   await assertFails(placeOrder(anon(), validOrder(), { used: 9 }));             // 18 > 10
 });
+
+// ── 管理員代客下單、編輯、作廢 ──
+const now = () => Math.floor(Date.now() / 1000);
+const adminAt = (authTime) => env.authenticatedContext('admin', { ...ADMIN, auth_time: authTime }).firestore();
+const adminOrder = (qty = 1) => ({ ...validOrder(), source: 'admin', shipNote: '分批：A 地址 10 盒、B 地址 15 盒',
+  shipFeeManual: true, items: [{ id: 'A', name: '9入', price: 950, qty, pieces: 9 }], pieces: qty * 9 });
+// 預先放一筆完整的待付款訂單與一筆已付款訂單
+async function seedOrders() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'orders/p1'), { ...validOrder(), createdAt: new Date() });
+    await setDoc(doc(db, 'orders/paid1'), { ...validOrder(), status: 'paid', createdAt: new Date() });
+  });
+}
+
+test('管理員代客下單：不需更新計數器、可到 50 盒，但必須標記 source: admin', async () => {
+  await assertSucceeds(setDoc(doc(admin(), 'orders/a1'), { ...adminOrder(50), createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(admin(), 'orders/a2'), { ...adminOrder(51), createdAt: serverTimestamp() }));
+  const noSource = adminOrder(); delete noSource.source;
+  await assertFails(setDoc(doc(admin(), 'orders/a3'), { ...noSource, createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(admin(), 'orders/a4'), { ...adminOrder(), pieces: 1, createdAt: serverTimestamp() }));
+});
+test('客人不能帶管理員專用欄位，也不能偽裝成代客下單', async () => {
+  await assertFails(placeOrder(anon(), { ...validOrder(), source: 'admin' }));
+  await assertFails(placeOrder(anon(), { ...validOrder(), shipNote: 'x' }));
+  await assertFails(placeOrder(anon(), { ...validOrder(), shipFeeManual: true }));
+  await assertFails(placeOrder(anon(), { ...validOrder(), capReleased: true }));
+});
+test('管理員編輯待付款訂單：內容合法才能存', async () => {
+  await seedOrders();
+  const ref = (db) => doc(db, 'orders/p1');
+  await assertSucceeds(updateDoc(ref(admin()), { items: [{ id: 'A', name: '9入', price: 950, qty: 3, pieces: 9 }], pieces: 27, total: 2850, shipNote: '分寄兩處', shipFeeManual: true }));
+  await assertFails(updateDoc(ref(admin()), { items: [{ id: 'A', name: '9入', price: 950, qty: 3, pieces: 9 }], pieces: 20 }));   // 顆數不符
+  await assertFails(updateDoc(ref(admin()), { name: '' }));
+  await assertFails(updateDoc(ref(stranger()), { total: 1 }));
+});
+test('已付款訂單不能編輯內容，只能改備註或改回待付款', async () => {
+  await seedOrders();
+  await assertFails(updateDoc(doc(admin(), 'orders/paid1'), { total: 1 }));
+  await assertFails(updateDoc(doc(admin(), 'orders/paid1'), { items: [{ id: 'A', name: '9入', price: 950, qty: 2, pieces: 9 }], pieces: 18 }));
+  await assertSucceeds(updateDoc(doc(admin(), 'orders/paid1'), { adminNote: '客人改地址，已電話確認' }));
+  await assertSucceeds(updateDoc(doc(admin(), 'orders/paid1'), { status: 'pending', payMethod: '' }));
+  await assertSucceeds(updateDoc(doc(admin(), 'orders/paid1'), { total: 1900, items: [{ id: 'A', name: '9入', price: 950, qty: 2, pieces: 9 }], pieces: 18 }));   // 改回待付款後可編輯
+});
+test('作廢與復原：須 5 分鐘內重新輸入密碼，且不能同時修改內容', async () => {
+  await seedOrders();
+  await assertFails(updateDoc(doc(adminAt(now() - 600), 'orders/p1'), { status: 'cancelled' }));            // 10 分鐘前登入
+  await assertFails(updateDoc(doc(admin(), 'orders/p1'), { status: 'cancelled' }));                         // 沒有登入時間
+  await assertFails(updateDoc(doc(adminAt(now()), 'orders/p1'), { status: 'cancelled', total: 1 }));      // 同時改內容
+  await assertSucceeds(updateDoc(doc(adminAt(now() - 60), 'orders/p1'), { status: 'cancelled', cancelledAt: serverTimestamp(), capReleased: true }));
+  await assertFails(updateDoc(doc(adminAt(now()), 'orders/p1'), { total: 1 }));                            // 作廢中不能改內容
+  await assertSucceeds(updateDoc(doc(adminAt(now()), 'orders/p1'), { adminNote: '客人取消' }));            // 備註可以
+  await assertFails(updateDoc(doc(adminAt(now() - 600), 'orders/p1'), { status: 'pending' }));            // 復原也要重新輸入密碼
+  await assertSucceeds(updateDoc(doc(adminAt(now()), 'orders/p1'), { status: 'pending', capReleased: false }));
+  await assertFails(updateDoc(doc(admin(), 'orders/p1'), { status: 'deleted' }));                          // 不允許的狀態
+});

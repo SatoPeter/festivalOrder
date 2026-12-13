@@ -4,11 +4,16 @@ service cloud.firestore {
 
     // 訂單集合
     match /orders/{orderId} {
-      // 任何人可「新增」訂單（公開表單），但必須通過欄位驗證
-      allow create: if isValidOrder() && takesCapacity(orderId);
-      // 只有管理員可以「讀取 / 更新」訂單（後台用）
-      allow read, update: if isAdmin();
-      // 一律禁止刪除（保留紀錄）
+      // 新增訂單：客人（公開表單）必須同時更新每週計數器、不得帶管理員專用欄位；
+      // 管理員代客下單不受每週上限限制（計數器由後台另行累加），但欄位驗證相同
+      allow create: if isValidOrder()
+                    && (isAdmin()
+                        ? request.resource.data.source == 'admin'
+                        : (takesCapacity(orderId) && !request.resource.data.keys().hasAny(ADMIN_ONLY_KEYS())));
+      // 只有管理員可以讀取、更新訂單（後台用），更新規則見 isValidAdminUpdate()
+      allow read: if isAdmin();
+      allow update: if isAdmin() && isValidAdminUpdate();
+      // 一律禁止刪除（保留交易紀錄）；作廢以 status: 'cancelled' 表示
       allow delete: if false;
     }
 
@@ -75,9 +80,41 @@ service cloud.firestore {
           && after.count <= weeklyCap();
     }
 
-    // 驗證新訂單的欄位，擋掉亂送 / 竄改
-    function isValidOrder() {
-      let d = request.resource.data;
+    // 只有管理員能寫入的欄位
+    function ADMIN_ONLY_KEYS() {
+      return ['source', 'shipNote', 'shipFeeManual', 'capReleased', 'editedAt', 'cancelledAt'];
+    }
+    // 不屬於「訂單內容」的欄位：狀態、付款、備註、名額與時間標記
+    function META_KEYS() {
+      return ['status', 'payMethod', 'adminNote', 'capReleased', 'editedAt', 'cancelledAt'];
+    }
+
+    // 管理員在 5 分鐘內重新輸入過密碼（作廢／復原訂單用）
+    function recentLogin() {
+      return request.auth.token.auth_time is int
+          && request.time.toMillis() - request.auth.token.auth_time * 1000 < 5 * 60 * 1000;
+    }
+
+    // 管理員更新訂單：
+    // 1. 作廢或復原：須 5 分鐘內重新輸入密碼，且只能改狀態相關欄位
+    // 2. 待付款訂單：可編輯內容，但內容必須通過欄位驗證
+    // 3. 其他（已付款、已作廢、付款狀態切換）：只能改狀態、付款方式、備註與名額標記
+    function isValidAdminUpdate() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+      let wasCancelled = before.get('status', 'pending') == 'cancelled';
+      let isCancelled = after.get('status', 'pending') == 'cancelled';
+      return after.get('status', 'pending') in ['pending', 'paid', 'cancelled']
+          && (wasCancelled != isCancelled
+              ? recentLogin() && changed.hasOnly(META_KEYS())
+              : (before.get('status', 'pending') == 'pending' && after.get('status', 'pending') == 'pending'
+                  ? changed.hasOnly(META_KEYS()) || isValidOrderContent(after)
+                  : changed.hasOnly(META_KEYS())));
+    }
+
+    // 訂單內容欄位驗證（新增與管理員編輯共用）
+    function isValidOrderContent(d) {
       return d.festival is string && d.festival in ['general', 'moon', 'spring', 'dragonboat']
           && d.name is string  && d.name.size()  > 0 && d.name.size()  <= 50
           && d.phone is string && d.phone.size() > 0 && d.phone.size() <= 30
@@ -88,6 +125,13 @@ service cloud.firestore {
           && d.capWeek is string && d.capWeek.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && (!('shipBoxes' in d) || (d.shipBoxes is int && d.shipBoxes >= 0 && d.shipBoxes <= 100))
           && d.total is number && d.total >= 0 && d.total <= 1000000
+          && (!('shipNote' in d) || (d.shipNote is string && d.shipNote.size() <= 2000));
+    }
+
+    // 驗證新訂單，擋掉亂送 / 竄改
+    function isValidOrder() {
+      let d = request.resource.data;
+      return isValidOrderContent(d)
           && d.status == 'pending'
           && d.createdAt == request.time;   // 只能用伺服器時間，防偽造
     }
