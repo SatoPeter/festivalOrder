@@ -96,7 +96,7 @@ service cloud.firestore {
     }
 
     // 管理員更新訂單：
-    // 1. 作廢或復原：須 5 分鐘內重新輸入密碼，且只能改狀態相關欄位
+    // 1. 作廢或復原：須 5 分鐘內重新輸入密碼，且只能改狀態相關欄位；只有待付款能作廢，復原一律回到待付款
     // 2. 待付款訂單：可編輯內容，但內容必須通過欄位驗證
     // 3. 其他（已付款、已作廢、付款狀態切換）：只能改狀態、付款方式、備註與名額標記
     function isValidAdminUpdate() {
@@ -108,6 +108,7 @@ service cloud.firestore {
       return after.get('status', 'pending') in ['pending', 'paid', 'cancelled']
           && (wasCancelled != isCancelled
               ? recentLogin() && changed.hasOnly(META_KEYS())
+                && (isCancelled ? before.get('status', 'pending') == 'pending' : after.get('status', 'pending') == 'pending')
               : (before.get('status', 'pending') == 'pending' && after.get('status', 'pending') == 'pending'
                   ? changed.hasOnly(META_KEYS()) || isValidOrderContent(after)
                   : changed.hasOnly(META_KEYS())));

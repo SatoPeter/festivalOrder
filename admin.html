@@ -20,6 +20,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
   .wrap{max-width:1240px;margin:0 auto;padding:22px 20px 70px}
+  @media(min-width:1440px){ .wrap{max-width:min(94vw, 1800px);padding:26px 32px 70px} }   /* 寬螢幕：版面跟著螢幕放寬 */
   .localbar{background:#3d3126;color:#ffe9c7;font-size:12.5px;text-align:center;padding:9px 12px;border-radius:12px;margin-bottom:14px;font-weight:600}
   .btn{border:0;border-radius:10px;padding:9px 16px;font-weight:700;color:#fff;background:var(--brand);cursor:pointer;font-size:14px;transition:.15s}
   .btn:hover{background:var(--brand-dark)}
@@ -193,6 +194,11 @@
   tbody tr.cancelled td .row-acts, tbody tr.cancelled td .note-in{text-decoration:none}
   .row-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
   .row-acts .btn{padding:4px 10px;font-size:12px}
+  .c-cancel{white-space:nowrap}
+  .pill-btn{white-space:nowrap}
+  .c-cancel .btn{padding:5px 12px;font-size:12.5px}
+  .cancel-hint{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.4}
+  tbody tr.cancelled td.c-cancel{text-decoration:none}
   .btn.danger{background:var(--warn-soft);color:var(--warn)}
   .btn.danger:hover{background:#f8d9d3}
   .pill-btn.cancelled{background:#ece8e2;color:#8f867a;cursor:default}
@@ -383,6 +389,7 @@
               <th>金額</th>
               <th>付款狀態</th>
               <th>備註</th>
+              <th>作廢</th>
             </tr>
           </thead>
           <tbody>
@@ -443,16 +450,19 @@
                   <span class="pill-hint" v-if="o.status!=='cancelled'">點擊切換</span>
                 </button>
                 <div v-if="o.earlyBird" style="margin-top:5px"><span class="pill eb">早鳥</span></div>
-                <div class="row-acts">
-                  <template v-if="o.status!=='cancelled'">
-                    <button class="btn ghost" :disabled="!canEdit(o)" :title="editBlockReason(o)" @click="openEditor(o)">編輯</button>
-                    <button class="btn danger" @click="askCancel(o,'cancel')">作廢</button>
-                  </template>
-                  <button v-else class="btn ghost" @click="askCancel(o,'restore')">復原</button>
+                <div class="row-acts" v-if="o.status!=='cancelled'">
+                  <button class="btn ghost" :disabled="!canEdit(o)" :title="editBlockReason(o)" @click="openEditor(o)">編輯</button>
                 </div>
               </td>
               <td>
                 <textarea class="note-in" :value="o.adminNote || ''" @change="saveNote(o, $event.target.value)" placeholder="輸入備註…"></textarea>
+              </td>
+              <td class="c-cancel">
+                <button v-if="o.status==='cancelled'" class="btn ghost sm" @click="askCancel(o,'restore')">復原</button>
+                <template v-else>
+                  <button class="btn danger sm" :disabled="o.status==='paid'" :title="o.status==='paid' ? '已付款訂單不能作廢，請先改回待付款' : ''" @click="askCancel(o,'cancel')">作廢</button>
+                  <div class="cancel-hint" v-if="o.status==='paid'">已付款不能作廢<br>請先改回待付款</div>
+                </template>
               </td>
             </tr>
           </tbody>
@@ -580,7 +590,7 @@
       <div class="cm-ic">{{ cx.mode==='cancel' ? '🗑️' : '↩️' }}</div>
       <h3>{{ cx.mode==='cancel' ? '作廢這筆訂單？' : '復原這筆訂單？' }}</h3>
       <p class="cm-info">訂購人 {{ cx.order.name }}　·　金額 ${{ cx.order.total }}</p>
-      <p class="cm-q" v-if="cx.mode==='cancel'">作廢後會從列表與統計中移除並釋放出貨名額，資料仍保留，可在「已作廢」中復原。<b v-if="cx.order.status==='paid'" style="color:var(--warn)"><br>這筆訂單已付款，作廢前請先處理退款。</b></p>
+      <p class="cm-q" v-if="cx.mode==='cancel'">作廢後會從列表與統計中移除並釋放出貨名額，資料仍保留，可在「已作廢」中復原。</p>
       <p class="cm-q" v-else>復原後狀態為「待付款」，並重新計入出貨名額。</p>
       <input class="ein" type="password" v-model="cx.pwd" placeholder="請輸入管理員密碼" style="margin-top:14px" @keyup.enter="doCancel">
       <div class="ewarn" v-if="cx.err">{{ cx.err }}</div>
@@ -948,7 +958,7 @@ createApp({
       }catch(e){ console.error(e); this.edError='儲存失敗：'+e.message; }
       finally{ this.edSaving=false; }
     },
-    askCancel(o, mode){ this.cx={ order:o, mode, pwd:'', err:'', busy:false }; },
+    askCancel(o, mode){ if(mode==='cancel' && o.status==='paid') return; this.cx={ order:o, mode, pwd:'', err:'', busy:false }; },
     // 作廢／復原：先用管理員密碼重新驗證（規則要求 5 分鐘內輸入過密碼），再與名額計數器一起更新
     async doCancel(){
       const cx=this.cx; if(!cx || !cx.pwd) return;
@@ -968,6 +978,7 @@ createApp({
           const count = cs && cs.exists ? (cs.data().count||0) : 0;
           if(cx.mode==='cancel'){
             if(cur.status==='cancelled') return;
+            if(cur.status==='paid') throw new Error('已付款訂單不能作廢，請先改回待付款。');
             if(capRef && cur.pieces && !cur.capReleased) t.set(capRef, { count:Math.max(0, count-cur.pieces) }, { merge:true });
             t.update(ref, { status:'cancelled', cancelledAt:firebase.firestore.FieldValue.serverTimestamp(), capReleased:true });
           } else {

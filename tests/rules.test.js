@@ -219,3 +219,11 @@ test('作廢與復原：須 5 分鐘內重新輸入密碼，且不能同時修�
   await assertSucceeds(updateDoc(doc(adminAt(now()), 'orders/p1'), { status: 'pending', capReleased: false }));
   await assertFails(updateDoc(doc(admin(), 'orders/p1'), { status: 'deleted' }));                          // 不允許的狀態
 });
+test('已付款訂單不能作廢（須先改回待付款）；復原只能回到待付款', async () => {
+  await seedOrders();
+  await assertFails(updateDoc(doc(adminAt(now()), 'orders/paid1'), { status: 'cancelled', capReleased: true }));
+  await assertSucceeds(updateDoc(doc(adminAt(now()), 'orders/paid1'), { status: 'pending', payMethod: '' }));
+  await assertSucceeds(updateDoc(doc(adminAt(now()), 'orders/paid1'), { status: 'cancelled', capReleased: true }));
+  await assertFails(updateDoc(doc(adminAt(now()), 'orders/paid1'), { status: 'paid' }));                // 作廢後不能直接變已付款
+  await assertSucceeds(updateDoc(doc(adminAt(now()), 'orders/paid1'), { status: 'pending', capReleased: false }));
+});
