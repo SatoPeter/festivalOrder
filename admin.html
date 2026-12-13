@@ -107,7 +107,8 @@
 
   /* 表格 */
   .tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
-  .scroll{overflow-x:auto}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scroll-hint{display:none}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
   thead th{background:var(--brand-soft);color:var(--brand-dark);font-weight:700;font-size:12.5px;text-align:left;padding:12px 14px;white-space:nowrap;position:sticky;top:0;border-bottom:1px solid var(--line)}
   tbody td{padding:12px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
@@ -230,6 +231,19 @@
     .stats{grid-template-columns:repeat(2,1fr)}
     .eg{grid-template-columns:1fr}
     .prods{grid-template-columns:repeat(2,1fr)}
+    /* 手機：維持表格，左右滑動查看；訂購人欄固定在左側 */
+    .scroll-hint{display:block;text-align:center;font-size:12px;color:var(--soft);padding:8px 0 2px}
+    table{min-width:1280px}
+    .pb-txt, .sl-txt, .amt{white-space:nowrap;word-break:normal}
+    .sl-note{white-space:pre-line;min-width:200px}
+    tbody tr{background:#fff}
+    th.c-buyer, td.c-buyer{position:sticky;left:0;z-index:2;background:inherit;box-shadow:2px 0 4px rgba(80,60,35,.08)}
+    thead th.c-buyer{z-index:3;background:var(--brand-soft)}
+    td.c-buyer{min-width:130px}
+    .wk-row{flex-wrap:wrap;gap:4px 10px}
+    .wk-row .wk-d{min-width:0;flex:1}
+    .wk-row .wk-n{min-width:0}
+    .wk-row .wk-bar{flex-basis:100%;order:3}
   }
 </style>
 </head>
@@ -374,6 +388,7 @@
     </div>
 
     <!-- 訂單表格 -->
+    <div class="scroll-hint" v-if="filtered.length">← 表格可左右滑動 →</div>
     <div class="tablewrap">
       <div v-if="loading" class="empty">載入中…</div>
       <div v-else-if="!filtered.length" class="empty">目前沒有符合的訂單</div>
@@ -382,7 +397,7 @@
           <thead>
             <tr>
               <th v-if="cols.time">訂單時間</th>
-              <th v-if="cols.buyer">訂購人</th>
+              <th v-if="cols.buyer" class="c-buyer">訂購人</th>
               <th v-if="cols.items">商品明細</th>
               <th>收件人</th>
               <th>取貨方式 / 取貨資訊</th>
@@ -395,7 +410,7 @@
           <tbody>
             <tr v-for="o in filtered" :key="o.id" :class="{paid:o.status==='paid', stale:isStale(o), cancelled:o.status==='cancelled'}">
               <td v-if="cols.time" class="c-time">{{ fmtTime(o.createdAt) }}<br><span class="fest-tag">{{ festName(o.festival) }}</span><template v-if="o.source==='admin'"> <span class="src-tag">代客</span></template><br v-if="o.capReleased && o.status!=='paid'"><span class="rel-tag" v-if="o.capReleased && o.status!=='paid'">已釋放名額</span></td>
-              <td v-if="cols.buyer">
+              <td v-if="cols.buyer" class="c-buyer">
                 <div class="pb">
                   <div class="pb-row"><span class="pb-ic">👤</span><span class="pb-txt nm">{{ o.name }}</span></div>
                   <div class="pb-row"><span class="pb-ic">📞</span><span class="pb-txt">{{ o.phone }}</span></div>
