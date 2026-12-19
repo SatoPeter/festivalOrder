@@ -54,6 +54,14 @@
   .stat .l{font-size:12.5px;color:var(--soft);margin-top:4px}
   .stat .ic{position:absolute;right:12px;top:12px;font-size:20px;opacity:.35}
   .stat.g .n{color:var(--ok)}
+  .stat-sub{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+  .paid-boxes{display:flex;flex-wrap:wrap;gap:10px}
+  .pbx{display:flex;align-items:baseline;gap:6px;background:#fdfbf7;border:1px solid var(--line2);border-radius:12px;padding:10px 14px;min-width:120px}
+  .pbx .qt{font-size:12.5px;padding:3px 9px;align-self:center}
+  .pbx-n{font-size:24px;font-weight:800;color:var(--brand-dark);font-variant-numeric:tabular-nums}
+  .pbx-u{font-size:12.5px;color:var(--soft)}
+  .pbx.tot{background:var(--brand-soft);border-color:#e6d6bd}
+  .pbx-l{font-size:13px;font-weight:700;color:var(--brand-dark);align-self:center}
 
   /* 區塊卡 */
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
@@ -315,9 +323,22 @@
     <!-- 統計 -->
     <div class="stats">
       <div class="stat"><span class="ic">📋</span><div class="n">{{ activeOrders.length }}</div><div class="l">總訂單</div></div>
-      <div class="stat"><span class="ic">⏳</span><div class="n">{{ pendingCount }}</div><div class="l">待付款</div></div>
+      <div class="stat"><span class="ic">⏳</span><div class="n">{{ pendingCount }}</div><div class="l">待付款<span v-if="releasedCount" class="stat-sub">（另有 {{ releasedCount }} 筆逾期已釋放名額）</span></div></div>
       <div class="stat g"><span class="ic">✅</span><div class="n">{{ paidCount }}</div><div class="l">已付款</div></div>
       <div class="stat"><span class="ic">💰</span><div class="n">${{ revenue.toLocaleString() }}</div><div class="l">已付款金額</div></div>
+    </div>
+
+    <!-- 已付款盒數：各款累計（依目前節慶篩選，不含作廢） -->
+    <div class="panel">
+      <h3>🎁 已付款盒數（累計）</h3>
+      <div class="sub">只計算「已付款」的訂單，依上方檢視節慶篩選，作廢的訂單不計入。</div>
+      <div class="paid-boxes">
+        <div class="pbx" v-for="(id,i) in prepIds" :key="id">
+          <span class="qt" :class="qtClass(i)">{{ prepLabel(id) }}款</span>
+          <span class="pbx-n">{{ paidBoxes[id] || 0 }}</span><span class="pbx-u">盒</span>
+        </div>
+        <div class="pbx tot"><span class="pbx-l">合計</span><span class="pbx-n">{{ paidBoxTotal }}</span><span class="pbx-u">盒</span></div>
+      </div>
     </div>
 
     <!-- 線上接單狀態 -->
@@ -678,7 +699,16 @@ createApp({
     festOrders(){ return this.festFilter==='all' ? this.orders : this.orders.filter(o=>o.festival===this.festFilter); },
     // 有效訂單（排除已作廢）：統計、備貨日曆、列表的共同來源
     activeOrders(){ return this.festOrders.filter(o=>o.status!=='cancelled'); },
-    pendingCount(){ return this.activeOrders.filter(o=>o.status!=='paid').length; },
+    // 待付款：不含已釋放名額的逾期單（另以 releasedCount 顯示）
+    pendingCount(){ return this.activeOrders.filter(o=>o.status==='pending' && !o.capReleased).length; },
+    releasedCount(){ return this.activeOrders.filter(o=>o.status==='pending' && o.capReleased).length; },
+    // 已付款各款盒數累計（品項 id → 盒數）
+    paidBoxes(){
+      const m={};
+      this.activeOrders.filter(o=>o.status==='paid').forEach(o=>(o.items||[]).forEach(it=>{ m[it.id]=(m[it.id]||0)+(it.qty||0); }));
+      return m;
+    },
+    paidBoxTotal(){ return Object.values(this.paidBoxes).reduce((s,n)=>s+n,0); },
     paidCount(){ return this.activeOrders.filter(o=>o.status==='paid').length; },
     revenue(){ return this.activeOrders.filter(o=>o.status==='paid').reduce((s,o)=>s+(o.total||0),0); },
     cancelledCount(){ return this.festOrders.length - this.activeOrders.length; },
