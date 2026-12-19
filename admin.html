@@ -322,7 +322,7 @@
 
     <!-- 統計 -->
     <div class="stats">
-      <div class="stat"><span class="ic">📋</span><div class="n">{{ activeOrders.length }}</div><div class="l">總訂單</div></div>
+      <div class="stat"><span class="ic">📋</span><div class="n">{{ totalCount }}</div><div class="l">總訂單</div></div>
       <div class="stat"><span class="ic">⏳</span><div class="n">{{ pendingCount }}</div><div class="l">待付款<span v-if="releasedCount" class="stat-sub">（另有 {{ releasedCount }} 筆逾期已釋放名額）</span></div></div>
       <div class="stat g"><span class="ic">✅</span><div class="n">{{ paidCount }}</div><div class="l">已付款</div></div>
       <div class="stat"><span class="ic">💰</span><div class="n">${{ revenue.toLocaleString() }}</div><div class="l">已付款金額</div></div>
@@ -702,6 +702,8 @@ createApp({
     // 待付款：不含已釋放名額的逾期單（另以 releasedCount 顯示）
     pendingCount(){ return this.activeOrders.filter(o=>o.status==='pending' && !o.capReleased).length; },
     releasedCount(){ return this.activeOrders.filter(o=>o.status==='pending' && o.capReleased).length; },
+    // 總訂單：不含作廢與逾期已釋放名額的訂單（＝待付款＋已付款）
+    totalCount(){ return this.activeOrders.length - this.releasedCount; },
     // 已付款各款盒數累計（品項 id → 盒數）
     paidBoxes(){
       const m={};
