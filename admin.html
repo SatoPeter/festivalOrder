@@ -371,7 +371,7 @@
     <!-- 準備日曆 -->
     <div class="panel">
       <h3>📅 出貨 / 取貨準備日曆</h3>
-      <div class="sub">依「取貨日」與「出貨時間」統計每天要準備的各款數量（超商／宅配以出貨首日計）。</div>
+      <div class="sub">依「取貨日」與「出貨時間」統計每天要準備的各款數量（超商／宅配以出貨首日計）。<b>只計算已付款的訂單</b>，待付款、逾期已釋放名額與作廢的訂單不計入。</div>
       <div class="cal-nav">
         <button class="btn ghost sm" @click="shiftMonth(-1)">◀ 上個月</button>
         <span class="cal-title">{{ monthLabel }}</span>
@@ -726,10 +726,11 @@ createApp({
     },
     // 依日期彙整各款要準備數量：店取用 pickupDate，超商/宅配用出貨區間首日
     // 依日期彙整：pickup=到店取貨(現場)、ship=宅配&店到店(寄送)
+    // 備貨日曆：只計算已付款的訂單（待付款、逾期已釋放名額、作廢都不計）
     prepByDate(){
       const pad=n=>String(n).padStart(2,'0');
       const map={};
-      this.activeOrders.forEach(o=>{
+      this.activeOrders.filter(o=>o.status==='paid').forEach(o=>{
         let key=null, grp=null;
         if(o.shipMethodId==='store' && o.pickupDate){ key=o.pickupDate; grp='pickup'; }
         else if(o.shipSlot){
